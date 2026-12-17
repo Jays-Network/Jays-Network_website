@@ -4,6 +4,8 @@ Django settings for config project.
 
 from pathlib import Path
 import os
+import sys
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Load environment variables from .env file
@@ -11,11 +13,14 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Set DJANGO_SECRET_KEY in .env. The fallback keeps existing sessions valid until it is set.
-SECRET_KEY = os.getenv(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-&eyvj)v*8g!&fs=qee2(+w7#xi*x-8hg&hnnohxsq)eh2r)%^y',
-)
+# DJANGO_SECRET_KEY must be set in .env. There is deliberately no fallback in production.
+# Local development (DJANGO_DEBUG=1) and `manage.py test` get a throwaway key instead.
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if os.getenv('DJANGO_DEBUG', '0') == '1' or (len(sys.argv) > 1 and sys.argv[1] == 'test'):
+        SECRET_KEY = 'dev-only-insecure-key-not-for-production-' + 'x' * 20
+    else:
+        raise ImproperlyConfigured('Set DJANGO_SECRET_KEY in the environment or .env.')
 
 # Off unless DJANGO_DEBUG=1 is set (e.g. on a dev machine). Never on in production.
 DEBUG = os.getenv('DJANGO_DEBUG', '0') == '1'

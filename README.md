@@ -15,7 +15,7 @@ DJANGO_DEBUG=1 python manage.py runserver
 ## Environment (`.env`)
 | Key | Purpose |
 | --- | --- |
-| `DJANGO_SECRET_KEY` | Session/CSRF signing. Set a long random value in production. |
+| `DJANGO_SECRET_KEY` | Session/CSRF signing. Required: the site refuses to start without it (only `DJANGO_DEBUG=1` and `manage.py test` get a throwaway key). |
 | `DJANGO_DEBUG` | `1` only on a dev machine. Defaults to off. |
 | `THREAT_INGEST_TOKEN` | Shared secret for `POST /api/threats/ingest/`. Unset disables ingest. See `docs/threat-feed.md`. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Contact form delivery (sent with `parse_mode=HTML`, user text escaped). |
