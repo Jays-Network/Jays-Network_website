@@ -1,23 +1,30 @@
 {% load static %}
-
-<nav class="nav-bar">
-    <a href="{% url 'index' %}" 
-       class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}">
-       COMMAND CENTER
+<header class="nav-bar" id="nav">
+    <a href="{% url 'index' %}" class="nav-brand" aria-label="Jay's Network home">
+        <img src="{% static 'core/img/logo.jpg' %}" alt="" width="30" height="30">
+        <span>JAYS<span class="accent">_</span>NET</span>
+        <i class="pulse" aria-hidden="true"></i>
     </a>
 
-    <a href="{% url 'projects' %}" 
-       class="nav-link {% if request.resolver_match.url_name == 'projects' %}active{% endif %}">
-       PROJECT DATABASE
-    </a>
+    <nav aria-label="Primary">
+        <ul class="nav-links" id="nav-links">
+            <li class="nav-light" aria-hidden="true"></li>
+            <li><a href="{% url 'index' %}" class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}">COMMAND CENTER</a></li>
+            <li><a href="{% url 'projects' %}" class="nav-link {% if request.resolver_match.url_name == 'projects' %}active{% endif %}">PROJECT DATABASE</a></li>
+            <li><a href="{% url 'certifications' %}" class="nav-link {% if request.resolver_match.url_name == 'certifications' %}active{% endif %}">CREDENTIALS</a></li>
+            <li><a href="{% url 'contact' %}" class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}">SECURE UPLINK</a></li>
+        </ul>
+    </nav>
 
-    <a href="{% url 'certifications' %}" 
-       class="nav-link {% if request.resolver_match.url_name == 'certifications' %}active{% endif %}">
-       CREDENTIALS
-    </a>
+    <a href="{% url 'contact' %}" class="nav-cta" data-magnetic>INITIALIZE UPLINK <i class="fas fa-arrow-right"></i></a>
 
-    <a href="{% url 'contact' %}" 
-       class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}">
-       SECURE UPLINK
-    </a>
-</nav>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span></button>
+</header>
+
+<div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+    <small>// NAVIGATION</small>
+    <a href="{% url 'index' %}" class="{% if request.resolver_match.url_name == 'index' %}active{% endif %}">Command Center</a>
+    <a href="{% url 'projects' %}" class="{% if request.resolver_match.url_name == 'projects' %}active{% endif %}">Projects</a>
+    <a href="{% url 'certifications' %}" class="{% if request.resolver_match.url_name == 'certifications' %}active{% endif %}">Credentials</a>
+    <a href="{% url 'contact' %}" class="{% if request.resolver_match.url_name == 'contact' %}active{% endif %}">Secure Uplink</a>
+</div>

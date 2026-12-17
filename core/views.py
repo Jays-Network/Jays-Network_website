@@ -1,88 +1,128 @@
+import logging
 import os
+from html import escape
+
 import requests
 from django.conf import settings
-from django.shortcuts import render, redirect
 from django.contrib import messages
+from django.shortcuts import redirect, render
 
-# --- TELEGRAM UPLINK FUNCTION ---
-def send_telegram_message(message):
-    """
-    Fetches credentials from settings (loaded from .env), cleans them,
-    and fires the message to your Telegram Group safely.
-    """
-    token = settings.TELEGRAM_BOT_TOKEN
-    chat_id = settings.TELEGRAM_CHAT_ID
+from .models import Certification, Project
 
-    # 1. Safety Check: Warn in console if keys are missing
+logger = logging.getLogger(__name__)
+
+# Telegram rejects messages over 4096 characters, so every field is capped.
+FIELD_LIMITS = {
+    "operator_id": 100,
+    "subject": 150,
+    "email": 254,
+    "phone": 40,
+    "message": 3000,
+}
+
+
+# --- TELEGRAM UPLINK ---
+def send_telegram_message(text):
+    """Send an HTML-formatted message to the Telegram group. Returns True on success.
+
+    The caller must escape any user-supplied text with html.escape() first.
+    """
+    token = (settings.TELEGRAM_BOT_TOKEN or "").strip()
+    chat_id = (settings.TELEGRAM_CHAT_ID or "").strip()
     if not token or not chat_id:
-        print("⚠️ ERROR: Telegram credentials missing in settings/.env")
-        return
+        logger.warning("UPLINK FAILED: Telegram credentials missing in settings/.env")
+        return False
 
-    # 2. Clean tokens
-    token = str(token).strip()
-    chat_id = str(chat_id).strip()
-
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
-    payload = {
-        "chat_id": chat_id,
-        "text": message,
-        "parse_mode": "Markdown"
-    }
-    
     try:
-        # 3. Add timeout (5s)
-        response = requests.post(url, json=payload, timeout=5)
-        response.raise_for_status() 
-    except Exception as e:
-        # 4. Crash Prevention
-        print(f"❌ UPLINK FAILED: {e}")
+        response = requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={
+                "chat_id": chat_id,
+                "text": text,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": True,
+            },
+            timeout=5,
+        )
+        response.raise_for_status()
+        return True
+    except requests.RequestException as exc:
+        # Never log the URL: it contains the bot token.
+        status = getattr(getattr(exc, "response", None), "status_code", "n/a")
+        logger.warning("UPLINK FAILED: %s (HTTP %s)", type(exc).__name__, status)
+        return False
 
-# --- VIEW FUNCTIONS ---
 
+def build_transmission(data):
+    """Format the contact form fields as Telegram HTML. All user text is escaped."""
+    e = {k: escape(v, quote=False) for k, v in data.items() if isinstance(v, str)}
+    yes_no = lambda flag: "YES" if flag else "NO"  # noqa: E731
+    return (
+        "🚨 <b>INCOMING TRANSMISSION</b> 🚨\n\n"
+        f"👤 <b>Operator:</b> <code>{e['operator_id']}</code>\n"
+        f"📂 <b>Subject:</b> <code>{e['subject']}</code>\n"
+        f"📧 <b>Email:</b> {e['email']}\n"
+        f"📱 <b>Phone:</b> {e['phone']}\n"
+        f"💬 <b>WhatsApp:</b> {yes_no(data['whatsapp_avail'])}   "
+        f"✈️ <b>Telegram:</b> {yes_no(data['telegram_avail'])}\n\n"
+        f"📝 <b>Payload:</b>\n{e['message']}"
+    )
+
+
+# --- VIEWS ---
 def index(request):
-    """
-    Main Dashboard View.
-    Passes Supabase credentials to the frontend for the Live Feed.
-    """
-    # Get keys from .env (via os.environ)
-    supabase_url = os.environ.get('SUPABASE_URL')
-    supabase_key = os.environ.get('SUPABASE_KEY')
-
+    """Command center. Passes the public Supabase config for the live threat feed."""
     context = {
-        'supabase_url': supabase_url,
-        'supabase_key': supabase_key,
+        "supabase_config": {
+            "url": os.environ.get("SUPABASE_URL", ""),
+            "key": os.environ.get("SUPABASE_KEY", ""),
+        },
+        "featured_projects": Project.objects.filter(is_published=True, featured=True)[:4],
+        "project_count": Project.objects.filter(is_published=True).count(),
+        "cert_count": Certification.objects.filter(is_published=True).count(),
     }
-    return render(request, 'core/index.html', context)
+    return render(request, "core/index.html", context)
+
 
 def projects(request):
-    return render(request, 'core/projects.html')
+    return render(request, "core/projects.html", {
+        "projects": Project.objects.filter(is_published=True),
+    })
+
 
 def certifications(request):
-    return render(request, 'core/certifications.html')
+    return render(request, "core/certifications.html", {
+        "certifications": Certification.objects.filter(is_published=True),
+    })
+
 
 def privacy_policy(request):
-    return render(request, 'core/privacy.html')
+    return render(request, "core/privacy.html")
+
 
 def contact(request):
-    if request.method == 'POST':
-        # 1. Capture the form data
-        name = request.POST.get('operator_id')
-        subject = request.POST.get('subject')
-        msg_body = request.POST.get('message')
+    if request.method == "POST":
+        # Honeypot: real visitors never see or fill this field.
+        if request.POST.get("website"):
+            messages.success(request, "UPLINK SUCCESSFUL. TRANSMISSION SENT.")
+            return redirect("contact")
 
-        # 2. Format the message
-        formatted_message = (
-            f"🚨 *INCOMING TRANSMISSION* 🚨\n\n"
-            f"👤 *Operator:* `{name}`\n"
-            f"📂 *Subject:* `{subject}`\n"
-            f"📝 *Payload:* \n{msg_body}"
-        )
+        data = {
+            k: (request.POST.get(k) or "").replace("\r\n", "\n").strip()[:limit]
+            for k, limit in FIELD_LIMITS.items()
+        }
+        data["whatsapp_avail"] = bool(request.POST.get("whatsapp_avail"))
+        data["telegram_avail"] = bool(request.POST.get("telegram_avail"))
 
-        # 3. Fire the Uplink
-        send_telegram_message(formatted_message)
+        if not all(data[k] for k in ("operator_id", "subject", "email", "message")):
+            messages.error(request, "TRANSMISSION REJECTED. REQUIRED FIELDS MISSING.")
+            return render(request, "core/contact.html", {"form_data": data}, status=400)
 
-        # 4. Show success message
-        messages.success(request, 'UPLINK SUCCESSFUL. TRANSMISSION SENT.')
-        return redirect('contact')
+        if send_telegram_message(build_transmission(data)):
+            messages.success(request, "UPLINK SUCCESSFUL. TRANSMISSION SENT.")
+        else:
+            messages.error(request, "UPLINK INTERRUPTED. TRY AGAIN OR USE DIRECT MAIL.")
+            return render(request, "core/contact.html", {"form_data": data}, status=502)
+        return redirect("contact")
 
-    return render(request, 'core/contact.html')
+    return render(request, "core/contact.html")
