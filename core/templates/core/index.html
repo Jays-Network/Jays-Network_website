@@ -48,7 +48,6 @@
             <i class="devicon-python-plain"></i>Python <span class="sep">//</span>
             <i class="devicon-django-plain"></i>Django <span class="sep">//</span>
             <i class="devicon-csharp-plain"></i>C# <span class="sep">//</span>
-            <i class="devicon-kotlin-plain"></i>Kotlin <span class="sep">//</span>
             <i class="devicon-typescript-plain"></i>TypeScript <span class="sep">//</span>
             <i class="devicon-postgresql-plain"></i>PostgreSQL <span class="sep">//</span>
             <i class="devicon-debian-plain"></i>Linux <span class="sep">//</span>
@@ -82,30 +81,19 @@
                 <div class="panel-body">
                     <h3>&gt;&gt; SYSTEM ARSENAL</h3>
                     <div class="arsenal">
-                        <div class="arsenal-row"><span>BACKEND_OPS</span><div>
-                            <b class="chip"><i class="devicon-python-plain colored"></i>Python</b>
-                            <b class="chip"><i class="devicon-csharp-plain colored"></i>C#</b>
-                            <b class="chip"><i class="devicon-kotlin-plain colored"></i>Kotlin</b>
-                            <b class="chip"><i class="devicon-postgresql-plain colored"></i>PostgreSQL</b>
+                        {% for category in skill_categories %}
+                        <div class="arsenal-row"><span>{{ category.name }}</span><div>
+                            {% for skill in category.skills.all %}
+                            <b class="chip">{% if skill.icon %}<i class="{{ skill.icon }}"></i>{% endif %}{{ skill.name }}</b>
+                            {% endfor %}
                         </div></div>
-                        <div class="arsenal-row"><span>FRONTEND_UPLINK</span><div>
-                            <b class="chip"><i class="devicon-typescript-plain colored"></i>TypeScript</b>
-                            <b class="chip"><i class="devicon-javascript-plain colored"></i>JavaScript</b>
-                            <b class="chip"><i class="devicon-html5-plain colored"></i>HTML5</b>
-                            <b class="chip"><i class="devicon-css3-plain colored"></i>CSS3</b>
-                        </div></div>
-                        <div class="arsenal-row"><span>INFRASTRUCTURE</span><div>
-                            <b class="chip"><i class="devicon-debian-plain colored"></i>Debian</b>
-                            <b class="chip"><i class="devicon-yaml-plain colored"></i>YAML</b>
-                            <b class="chip"><i class="fas fa-network-wired accent"></i>Networking</b>
-                            <b class="chip"><i class="fas fa-server gold"></i>Proxmox</b>
-                        </div></div>
+                        {% endfor %}
                     </div>
 
                     <h3>&gt;&gt; PROFICIENCY_TELEMETRY</h3>
-                    <div class="skill-row"><header><span>PYTHON / AUTOMATION</span><span>90%</span></header><div class="skill-track"><div class="skill-fill" style="--w: 90%; width: 90%"></div></div></div>
-                    <div class="skill-row"><header><span>LINUX / SERVER ADMIN</span><span>85%</span></header><div class="skill-track"><div class="skill-fill" style="--w: 85%; width: 85%"></div></div></div>
-                    <div class="skill-row"><header><span>NETWORK SECURITY</span><span>75%</span></header><div class="skill-track"><div class="skill-fill" style="--w: 75%; width: 75%"></div></div></div>
+                    {% for bar in proficiency_bars %}
+                    <div class="skill-row"><header><span>{{ bar.label|upper }}</span><span>{{ bar.percent }}%</span></header><div class="skill-track"><div class="skill-fill" style="--w: {{ bar.percent }}%; width: {{ bar.percent }}%"></div></div></div>
+                    {% endfor %}
                 </div>
             </article>
 
@@ -136,27 +124,25 @@
                 </div>
                 <div class="panel-body">
                     <div class="infra-grid">
+                        {% for node in lab_nodes %}
                         <div class="node-card">
-                            <h4>NODE // PROXMOX_MAC</h4>
-                            <div class="meter"><span>CPU</span><div class="bar"><i data-meter="cpu" style="width: 7%"></i></div><b data-meter-label="cpu">7%</b></div>
-                            <div class="meter"><span>MEM</span><div class="bar"><i data-meter="mem" style="width: 73%"></i></div><b data-meter-label="mem">73%</b></div>
+                            <h4>NODE // {{ node.name|upper }}</h4>
+                            <div class="meter"><span>CPU</span><div class="bar"><i data-meter="cpu" data-base="{{ node.cpu }}" style="width: {{ node.cpu }}%"></i></div><b data-meter-label="cpu">{{ node.cpu }}%</b></div>
+                            <div class="meter"><span>MEM</span><div class="bar"><i data-meter="mem" data-base="{{ node.mem }}" style="width: {{ node.mem }}%"></i></div><b data-meter-label="mem">{{ node.mem }}%</b></div>
                         </div>
-                        <div class="node-card">
-                            <h4>NODE // PROXMOX_ACER</h4>
-                            <div class="meter"><span>CPU</span><div class="bar"><i data-meter="cpu" style="width: 2%"></i></div><b data-meter-label="cpu">2%</b></div>
-                            <div class="meter"><span>MEM</span><div class="bar"><i data-meter="mem" style="width: 75%"></i></div><b data-meter-label="mem">75%</b></div>
-                        </div>
+                        {% endfor %}
                         <div class="node-card">
                             <h4>SERVICES</h4>
-                            <div class="svc"><span>NGINX_PROXY</span><b>ONLINE</b></div>
-                            <div class="svc"><span>HOME_ASSISTANT</span><b>ONLINE</b></div>
-                            <div class="svc"><span>JELLYFIN_MEDIA</span><b>STREAMING</b></div>
-                            <div class="svc"><span>PI_HOLE_DNS</span><b>PROTECTED</b></div>
+                            {% for svc in lab_services %}
+                            <div class="svc"><span>{{ svc.name|upper }}</span><b>{{ svc.status|upper }}</b></div>
+                            {% endfor %}
                         </div>
                         <div class="node-card">
                             <h4>STORAGE</h4>
-                            <div class="big">14.2 TB</div>
-                            <div class="svc"><span>NAS_VOL_1</span><b>[ZFS_OK]</b></div>
+                            {% if lab_storage %}
+                            <div class="big">{{ lab_storage.total }}</div>
+                            <div class="svc"><span>{{ lab_storage.volume|upper }}</span><b>{{ lab_storage.status|upper }}</b></div>
+                            {% endif %}
                             <div class="sim-note">// ILLUSTRATIVE FIGURES, NOT LIVE</div>
                         </div>
                     </div>
