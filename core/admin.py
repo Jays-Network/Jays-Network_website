@@ -16,7 +16,7 @@ class ProjectAdmin(admin.ModelAdmin):
 
 @admin.register(Certification)
 class CertificationAdmin(admin.ModelAdmin):
-    list_display = ("title", "issuer", "issued_on", "is_verified", "is_published", "order")
+    list_display = ("title", "issuer", "level", "issued_on", "is_verified", "is_published", "order")
     list_editable = ("is_verified", "is_published", "order")
     list_filter = ("is_published", "is_verified", "issuer")
     search_fields = ("title", "issuer", "credential_id")

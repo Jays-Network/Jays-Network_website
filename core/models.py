@@ -48,6 +48,9 @@ class Certification(models.Model):
                             help_text="Font Awesome classes, e.g. 'fab fa-python'")
     issued_on = models.DateField(null=True, blank=True)
     credential_id = models.CharField(max_length=120, blank=True)
+    level = models.CharField(max_length=30, blank=True, help_text="e.g. Completion, Excellence")
+    image = models.CharField(max_length=200, blank=True,
+                             help_text="Static file path of the certificate image, e.g. core/certs/python.jpg")
     verify_url = models.URLField(blank=True, help_text="Link to the certificate or verification page")
     is_verified = models.BooleanField(default=True)
     order = models.PositiveIntegerField(default=0, help_text="Lower numbers come first")

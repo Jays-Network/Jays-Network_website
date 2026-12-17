@@ -23,10 +23,11 @@
             <div>
                 <div class="cert-issuer">{{ c.issuer }}</div>
                 <h3>{{ c.title }}</h3>
+                {% if c.level %}<div class="cert-level">CERTIFICATE OF {{ c.level|upper }}</div>{% endif %}
             </div>
             <div class="cert-meta">
                 <span>{% if c.issued_on %}ISSUED: {{ c.issued_on|date:"M Y"|upper }}{% endif %}{% if c.credential_id %}<br>ID: {{ c.credential_id }}{% endif %}</span>
-                {% if c.verify_url %}<a href="{{ c.verify_url }}" target="_blank" rel="noopener">&gt;&gt; VIEW_DOCUMENT</a>{% endif %}
+                <span>{% if c.image %}<a href="{% static c.image %}" target="_blank" rel="noopener">&gt;&gt; VIEW_CERTIFICATE</a>{% endif %}{% if c.verify_url %}<br><a href="{{ c.verify_url }}" target="_blank" rel="noopener">&gt;&gt; VERIFY_ONLINE</a>{% endif %}</span>
             </div>
         </article>
         {% empty %}
