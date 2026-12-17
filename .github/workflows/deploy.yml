@@ -69,6 +69,11 @@ jobs:
           cd "$LIVE_DIR"
           ./venv/bin/python manage.py collectstatic --noinput --clear
 
+      - name: Build protected certificate images
+        run: |
+          cd "$LIVE_DIR"
+          ./venv/bin/python manage.py build_cert_images
+
       - name: Restart website
         run: sudo systemctl restart gunicorn
 

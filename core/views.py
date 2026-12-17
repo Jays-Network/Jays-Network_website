@@ -1,10 +1,12 @@
 import logging
 import os
+import re
 from html import escape
 
 import requests
 from django.conf import settings
 from django.contrib import messages
+from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import redirect, render
 
 from .models import Certification, Project
@@ -94,6 +96,34 @@ def certifications(request):
     return render(request, "core/certifications.html", {
         "certifications": Certification.objects.filter(is_published=True),
     })
+
+
+def certificate_image(request, slug):
+    """Serve a watermarked, low-res certificate image, but only to this site's own pages.
+
+    Direct navigation, hotlinking and download managers are refused. This cannot stop a
+    screenshot, but it keeps the file from being a plain, linkable, saveable URL.
+    """
+    if not re.fullmatch(r"[a-z0-9-]{1,40}", slug):
+        raise Http404
+    dest = request.headers.get("Sec-Fetch-Dest")
+    site = request.headers.get("Sec-Fetch-Site")
+    if dest is not None:
+        allowed = dest == "image" and site == "same-origin"
+    else:  # older browsers: fall back to the Referer
+        host = request.get_host()
+        allowed = (request.headers.get("Referer") or "").startswith((f"https://{host}/", f"http://{host}/"))
+    if not allowed:
+        return HttpResponseForbidden("Certificates are view-only.")
+    path = settings.CERT_PRIVATE_DIR / "web" / f"{slug}.jpg"
+    if not path.is_file():
+        raise Http404
+    resp = FileResponse(open(path, "rb"), content_type="image/jpeg")
+    resp["Cache-Control"] = "private, no-store, max-age=0"
+    resp["Content-Disposition"] = "inline"
+    resp["X-Robots-Tag"] = "noindex, noimageindex, noarchive, nosnippet"
+    resp["Cross-Origin-Resource-Policy"] = "same-origin"
+    return resp
 
 
 def privacy_policy(request):

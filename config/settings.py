@@ -117,3 +117,7 @@ LOGGING = {
     'handlers': {'console': {'class': 'logging.StreamHandler'}},
     'loggers': {'core': {'handlers': ['console'], 'level': 'INFO'}},
 }
+
+# Certificate images are NOT public static files. Originals and the watermarked web copies live
+# outside the repo and outside STATIC_ROOT; core.views.certificate_image serves the web copies.
+CERT_PRIVATE_DIR = Path(os.getenv('CERT_PRIVATE_DIR', BASE_DIR.parent / 'private_certs'))

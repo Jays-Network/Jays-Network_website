@@ -27,7 +27,7 @@
             </div>
             <div class="cert-meta">
                 <span>{% if c.issued_on %}ISSUED: {{ c.issued_on|date:"M Y"|upper }}{% endif %}{% if c.credential_id %}<br>ID: {{ c.credential_id }}{% endif %}</span>
-                <span>{% if c.image %}<a href="{% static c.image %}" target="_blank" rel="noopener">&gt;&gt; VIEW_CERTIFICATE</a>{% endif %}{% if c.verify_url %}<br><a href="{{ c.verify_url }}" target="_blank" rel="noopener">&gt;&gt; VERIFY_ONLINE</a>{% endif %}</span>
+                <span>{% if c.image %}<button type="button" class="cert-view" data-src="{% url 'certificate_image' c.image %}" data-title="{{ c.title }}">&gt;&gt; VIEW_CERTIFICATE</button>{% endif %}{% if c.verify_url %}<br><a href="{{ c.verify_url }}" target="_blank" rel="noopener">&gt;&gt; VERIFY_ONLINE</a>{% endif %}</span>
             </div>
         </article>
         {% empty %}
@@ -35,4 +35,18 @@
         {% endfor %}
     </div>
 </section>
+
+<div class="cert-lightbox" id="cert-lightbox" role="dialog" aria-modal="true" aria-label="Certificate preview" hidden>
+    <button type="button" class="cert-close" id="cert-close" aria-label="Close">&times;</button>
+    <figure>
+        <div class="cert-frame" id="cert-frame">
+            <img id="cert-img" alt="" draggable="false">
+            <div class="cert-shield"></div>
+        </div>
+        <figcaption id="cert-cap"></figcaption>
+        <small>VIEW ONLY &middot; Watermarked, low resolution. Saving or copying this certificate is not permitted.</small>
+    </figure>
+</div>
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'core/js/certs.js' %}"></script>{% endblock %}
