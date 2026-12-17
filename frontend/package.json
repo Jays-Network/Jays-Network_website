@@ -1,0 +1,12 @@
+{
+  "name": "jays-network-frontend",
+  "private": true,
+  "description": "Builds core/static/core/js/globe.min.js. Only needed when changing globe.js; the built file is committed.",
+  "scripts": {
+    "build": "esbuild globe.js --bundle --minify --format=iife --target=es2020 --legal-comments=none \"--banner:js=/* Includes three.js r187, Copyright 2010-2025 three.js authors, MIT License */\" --outfile=../core/static/core/js/globe.min.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.187.0"
+  }
+}
