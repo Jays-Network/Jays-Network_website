@@ -1,4 +1,5 @@
 from django.db import models
+from django.core.validators import MaxValueValidator, MinValueValidator
 
 
 class Tone(models.TextChoices):
@@ -63,3 +64,104 @@ class Certification(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.issuer})"
+
+
+class SkillCategory(models.Model):
+    """A row in the home page "System Arsenal" panel, e.g. BACKEND_OPS."""
+
+    name = models.CharField(max_length=40, help_text="Shown in capitals with underscores, e.g. BACKEND_OPS.")
+    order = models.PositiveSmallIntegerField(default=0)
+    is_published = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "skill category"
+        verbose_name_plural = "skill categories"
+
+    def __str__(self):
+        return self.name
+
+
+class Skill(models.Model):
+    """One chip inside a category."""
+
+    category = models.ForeignKey(SkillCategory, on_delete=models.CASCADE, related_name="skills")
+    name = models.CharField(max_length=40)
+    icon = models.CharField(
+        max_length=80,
+        blank=True,
+        help_text="Icon classes, e.g. 'devicon-python-plain colored' (devicon.dev) or 'fas fa-server gold' (Font Awesome).",
+    )
+    order = models.PositiveSmallIntegerField(default=0)
+    is_published = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.category} / {self.name}"
+
+
+class ProficiencyBar(models.Model):
+    """A bar in the home page "Proficiency telemetry" panel."""
+
+    label = models.CharField(max_length=60, help_text="Shown in capitals, e.g. PYTHON / AUTOMATION.")
+    percent = models.PositiveSmallIntegerField(
+        default=50,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
+    order = models.PositiveSmallIntegerField(default=0)
+    is_published = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.label} ({self.percent}%)"
+
+
+class LabNode(models.Model):
+    """A node card in the home page lab dashboard. Figures are illustrative, not live."""
+
+    name = models.CharField(max_length=40, help_text="Shown after 'NODE //', e.g. PROXMOX_MAC.")
+    cpu = models.PositiveSmallIntegerField(default=5, validators=[MaxValueValidator(100)])
+    mem = models.PositiveSmallIntegerField(default=50, validators=[MaxValueValidator(100)])
+    order = models.PositiveSmallIntegerField(default=0)
+    is_published = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.name
+
+
+class LabService(models.Model):
+    """A line in the SERVICES card of the lab dashboard."""
+
+    name = models.CharField(max_length=40, help_text="e.g. HOME_ASSISTANT.")
+    status = models.CharField(max_length=20, default="ONLINE", help_text="e.g. ONLINE, STREAMING, PROTECTED.")
+    order = models.PositiveSmallIntegerField(default=0)
+    is_published = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.name} [{self.status}]"
+
+
+class LabStorage(models.Model):
+    """The STORAGE card of the lab dashboard (use one entry)."""
+
+    total = models.CharField(max_length=20, default="14.2 TB")
+    volume = models.CharField(max_length=40, default="NAS_VOL_1")
+    status = models.CharField(max_length=20, default="[ZFS_OK]")
+    is_published = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "lab storage"
+        verbose_name_plural = "lab storage"
+
+    def __str__(self):
+        return f"{self.volume} {self.total}"
