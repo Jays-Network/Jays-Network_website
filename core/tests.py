@@ -29,7 +29,7 @@ class PageTests(TestCase):
                "51cbc3aaefcb50e", "ff4e889ad423a1c", "b381da43e1549cf", "8d9adfa4135a3e4"}
         self.assertEqual(set(Certification.objects.filter(credential_id__in=ids).values_list("credential_id", flat=True)), ids)
         self.assertEqual(Certification.objects.filter(credential_id__in=ids).count(), 8)  # C# updated, not duplicated
-        self.assertContains(self.client.get(reverse("certifications")), "core/certs/typescript.jpg")
+        self.assertContains(self.client.get(reverse("certifications")), "/certifications/view/typescript/")
         self.assertEqual(Certification.objects.count(), 8)  # placeholders removed
 
     def test_unpublished_items_are_hidden(self):
@@ -77,3 +77,42 @@ class ContactTests(TestCase):
         r = self.client.post(reverse("contact"), {**self.payload, "message": ""})
         self.assertEqual(r.status_code, 400)
         post.assert_not_called()
+
+
+@override_settings(STORAGES=PLAIN_STATIC)
+class CertificateImageTests(TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        self.tmp = tempfile.TemporaryDirectory()
+        (Path(self.tmp.name) / "web").mkdir()
+        (Path(self.tmp.name) / "web" / "python.jpg").write_bytes(b"\xff\xd8fakejpeg")
+        self.override = override_settings(CERT_PRIVATE_DIR=Path(self.tmp.name))
+        self.override.enable()
+        self.url = reverse("certificate_image", args=["python"])
+
+    def tearDown(self):
+        self.override.disable()
+        self.tmp.cleanup()
+
+    def test_direct_navigation_is_refused(self):
+        self.assertEqual(self.client.get(self.url, headers={"Sec-Fetch-Dest": "document", "Sec-Fetch-Site": "none"}).status_code, 403)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_hotlinking_is_refused(self):
+        self.assertEqual(self.client.get(self.url, headers={"Sec-Fetch-Dest": "image", "Sec-Fetch-Site": "cross-site"}).status_code, 403)
+
+    def test_site_image_request_gets_private_headers(self):
+        r = self.client.get(self.url, headers={"Sec-Fetch-Dest": "image", "Sec-Fetch-Site": "same-origin"})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("no-store", r["Cache-Control"])
+        self.assertIn("noindex", r["X-Robots-Tag"])
+        self.assertEqual(r["Content-Disposition"], "inline")
+
+    def test_unknown_or_malicious_slug(self):
+        h = {"Sec-Fetch-Dest": "image", "Sec-Fetch-Site": "same-origin"}
+        self.assertEqual(self.client.get(reverse("certificate_image", args=["nope"]), headers=h).status_code, 404)
+
+    def test_originals_are_not_public_static(self):
+        from django.contrib.staticfiles import finders
+        self.assertIsNone(finders.find("core/certs/python.jpg"))
