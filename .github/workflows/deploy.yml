@@ -3,38 +3,82 @@ name: Deploy to Home Lab
 on:
   push:
     branches: [ "main" ]
+  workflow_dispatch:
+
+# The self-hosted runner checks the repo out into its own _work folder, but gunicorn
+# serves LIVE_DIR. This workflow copies the checkout into LIVE_DIR, so a merge to main
+# really updates the site. .env, db.sqlite3 and venv in LIVE_DIR are never touched.
+env:
+  LIVE_DIR: /home/jay/jays_network
+  BACKUP_DIR: /home/jay/backups
 
 jobs:
   deploy:
     runs-on: self-hosted
+    concurrency: deploy-live
     steps:
       - name: Get latest code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Update Python Dependencies
+      - name: Pre-flight checks
         run: |
-          source /home/jay/jays_network/venv/bin/activate
-          pip install -r requirements.txt
+          set -e
+          test -d "$LIVE_DIR/venv" || { echo "venv missing in $LIVE_DIR"; exit 1; }
+          grep -q '^DJANGO_SECRET_KEY=.\{20,\}' "$LIVE_DIR/.env" || {
+            echo "DJANGO_SECRET_KEY is not set in $LIVE_DIR/.env. Add a long random value first."; exit 1; }
 
-      - name: Update Database
+      - name: Back up live app, .env and database
         run: |
-          source /home/jay/jays_network/venv/bin/activate
-          python manage.py migrate
+          set -e
+          mkdir -p "$BACKUP_DIR"
+          STAMP=$(date +%Y%m%d-%H%M%S)
+          tar --exclude=venv --exclude=staticfiles --exclude=actions-runner --exclude=backup_code \
+              -czf "$BACKUP_DIR/live-$STAMP.tar.gz" -C "$(dirname "$LIVE_DIR")" "$(basename "$LIVE_DIR")"
+          echo "$BACKUP_DIR/live-$STAMP.tar.gz" > "$BACKUP_DIR/latest.txt"
+          ls -1t "$BACKUP_DIR"/live-*.tar.gz | tail -n +11 | xargs -r rm -f   # keep the last 10
 
-      - name: Clear and Collect Static Files
+      - name: Copy code into the live folder
         run: |
-          source /home/jay/jays_network/venv/bin/activate
-          # Use --clear to ensure no old/broken files remain
-          python manage.py collectstatic --noinput --clear
+          rsync -a --delete \
+            --exclude='.git' --exclude='.github' --exclude='.env' --exclude='db.sqlite3' \
+            --exclude='venv/' --exclude='staticfiles/' --exclude='actions-runner/' \
+            --exclude='backup_code/' --exclude='frontend/node_modules/' --exclude='__pycache__/' \
+            ./ "$LIVE_DIR/"
 
-      - name: Restart Website
+      - name: Install dependencies
         run: |
-          # Ensure 'jay' is in sudoers for this specific command
+          cd "$LIVE_DIR"
+          ./venv/bin/pip install -q -r requirements.txt
+
+      - name: Migrate database
+        run: |
+          cd "$LIVE_DIR"
+          ./venv/bin/python manage.py migrate --noinput
+
+      - name: Collect static files
+        run: |
+          cd "$LIVE_DIR"
+          ./venv/bin/python manage.py collectstatic --noinput --clear
+
+      - name: Restart website
+        run: sudo systemctl restart gunicorn
+
+      - name: Smoke test
+        run: |
+          sleep 4
+          for path in / /projects/ /certifications/ /contact/; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000$path")
+            echo "$path -> $code"
+            [ "$code" = "200" ] || exit 1
+          done
+
+      - name: Roll back on failure
+        if: failure()
+        run: |
+          set -e
+          B=$(cat "$BACKUP_DIR/latest.txt" 2>/dev/null || true)
+          [ -n "$B" ] && [ -f "$B" ] || { echo "No backup to restore"; exit 1; }
+          tar -xzf "$B" -C "$(dirname "$LIVE_DIR")"
+          cd "$LIVE_DIR" && ./venv/bin/python manage.py collectstatic --noinput --clear || true
           sudo systemctl restart gunicorn
-
-      - name: Smoke Test (Verify Uptime)
-        run: |
-          # Wait 3 seconds for Gunicorn to spin up
-          sleep 3
-          # Check if local port 8000 returns a 200 OK
-          curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000 | grep "200"
+          echo "Rolled back code and database from $B"
