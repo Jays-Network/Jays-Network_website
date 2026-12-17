@@ -1,118 +1,77 @@
 {% extends 'core/base.html' %}
 {% load static %}
+{% block title %}Secure Uplink | JAY'S NETWORK{% endblock %}
+{% block description %}Open a secure uplink to Jay's Network: direct channels and a transmission form.{% endblock %}
+{% block footer_cta %}{% endblock %}
 
 {% block content %}
-<div class="contact-container">
-    <div class="terminal-window">
-        
-        <div class="terminal-header">
-            <div class="status-dot blink"></div>
-            <h2>SECURE UPLINK // SELECT_FREQUENCY</h2>
+<header class="page-head">
+    <div class="wrap">
+        <span class="eyebrow">// SELECT_FREQUENCY</span>
+        <h1 class="page-title" data-split>Secure <span class="outline">uplink</span></h1>
+        <p class="page-sub" data-reveal>Pick a channel or send a transmission straight to my console.</p>
+    </div>
+</header>
+
+<section class="section" style="padding-top: 1rem;">
+    <div class="wrap contact-grid">
+        <div data-reveal>
+            <div class="channel-label">&gt;&gt; SECURE_NETWORKS (DEV)</div>
+            <ul class="channel-list">
+                <li><a href="https://github.com/Jays-Network" target="_blank" rel="noopener"><i class="fab fa-github"></i><span>GitHub</span><i class="fas fa-arrow-right arrow"></i></a></li>
+                <li><a href="mailto:Jullian@jays-network.com"><i class="fas fa-envelope"></i><span>Encrypted mail</span><i class="fas fa-arrow-right arrow"></i></a></li>
+                <li><a class="muted" aria-disabled="true"><i class="fab fa-linkedin"></i><span>LinkedIn (soon)</span></a></li>
+            </ul>
+            <div class="channel-label">&gt;&gt; PUBLIC_BROADCASTS (SOCIAL)</div>
+            <ul class="channel-list">
+                <li><a class="muted" aria-disabled="true"><i class="fab fa-x-twitter"></i><span>X feed (soon)</span></a></li>
+                <li><a class="muted" aria-disabled="true"><i class="fab fa-instagram"></i><span>Instagram (soon)</span></a></li>
+                <li><a class="muted" aria-disabled="true"><i class="fab fa-tiktok"></i><span>TikTok (soon)</span></a></li>
+                <li><a class="muted" aria-disabled="true"><i class="fab fa-facebook"></i><span>Meta node (soon)</span></a></li>
+                <li><a class="muted" aria-disabled="true"><i class="fab fa-discord"></i><span>Discord (soon)</span></a></li>
+            </ul>
         </div>
 
-        <div class="channel-group">
-            <h3 class="channel-header">>> SECURE_NETWORKS (DEV)</h3>
-            <div class="frequency-grid">
-                <a href="https://github.com/Jays-Network" target="_blank" class="freq-node">
-                    <i class="fab fa-github"></i>
-                    <span>GITHUB_REPO</span>
-                </a>
-                <a href="#" class="freq-node">
-                    <i class="fab fa-linkedin"></i>
-                    <span>LINKEDIN_SIGNAL</span>
-                </a>
-                <a href="mailto:Jullian@jays-network.com" class="freq-node">
-                    <i class="fas fa-envelope"></i>
-                    <span>ENCRYPTED_MAIL</span>
-                </a>
-            </div>
-        </div>
-
-        <div class="channel-group" style="margin-top: 2rem;">
-            <h3 class="channel-header">>> PUBLIC_BROADCASTS (SOCIAL)</h3>
-            <div class="frequency-grid">
-                <a href="#" target="_blank" class="freq-node">
-                    <i class="fab fa-x-twitter"></i> 
-                    <span>X_FEED</span>
-                </a>
-                <a href="#" target="_blank" class="freq-node">
-                    <i class="fab fa-instagram"></i>
-                    <span>INSTA_VISUALS</span>
-                </a>
-                <a href="#" target="_blank" class="freq-node">
-                    <i class="fab fa-tiktok"></i>
-                    <span>TIKTOK_STREAM</span>
-                </a>
-                <a href="#" target="_blank" class="freq-node">
-                    <i class="fab fa-facebook"></i>
-                    <span>META_NODE</span>
-                </a>
-                <a href="#" class="freq-node">
-                    <i class="fab fa-discord"></i>
-                    <span>DISCORD_SERVER</span>
-                </a>
-            </div>
-        </div>
-
-        <hr class="neon-divider">
-
-        <form class="cyber-form" method="post">
-            {% csrf_token %}
-            
-            {% if messages %}
+        <div class="panel spot" data-reveal>
+            <div class="panel-bar"><span><i class="fas fa-paper-plane"></i> TRANSMISSION_FORM</span><span class="green">ENCRYPTED IN TRANSIT</span></div>
+            <form class="panel-body cyber-form" method="post" action="{% url 'contact' %}#form" id="form">
+                {% csrf_token %}
                 {% for message in messages %}
-                <div class="terminal-alert" style="color: #33ff00; margin-bottom: 1rem; border: 1px solid #33ff00; padding: 10px;">
-                    <i class="fas fa-check-circle"></i> {{ message }}
+                <div class="alert {% if message.tags == 'error' %}error{% else %}success{% endif %}" role="status">
+                    <i class="fas {% if message.tags == 'error' %}fa-triangle-exclamation{% else %}fa-check-circle{% endif %}"></i> {{ message }}
                 </div>
                 {% endfor %}
-            {% endif %}
 
-            <div class="input-row">
-                <div class="input-group">
-                    <label>OPERATOR_ID (NAME)</label>
-                    <input type="text" name="operator_id" placeholder="ENTER NAME..." required>
+                <div class="field-row">
+                    <div class="field"><label for="operator_id">OPERATOR_ID <em>(NAME)</em></label>
+                        <input id="operator_id" type="text" name="operator_id" placeholder="Your name" maxlength="100" autocomplete="name" value="{{ form_data.operator_id }}" required></div>
+                    <div class="field"><label for="subject">SUBJECT_HEADER</label>
+                        <input id="subject" type="text" name="subject" placeholder="Topic" maxlength="150" value="{{ form_data.subject }}" required></div>
                 </div>
-                <div class="input-group">
-                    <label>SUBJECT_HEADER</label>
-                    <input type="text" name="subject" placeholder="TOPIC..." required>
+                <div class="field-row">
+                    <div class="field"><label for="email">RETURN_COORDINATES <em>(EMAIL)</em></label>
+                        <input id="email" type="email" name="email" placeholder="name@example.com" maxlength="254" autocomplete="email" value="{{ form_data.email }}" required></div>
+                    <div class="field"><label for="phone">SECURE_COMMS_ID <em>(PHONE, OPTIONAL)</em></label>
+                        <input id="phone" type="tel" name="phone" placeholder="+27..." maxlength="40" autocomplete="tel" value="{{ form_data.phone }}"></div>
                 </div>
-            </div>
 
-            <div class="input-row">
-                <div class="input-group">
-                    <label>RETURN_COORDINATES (EMAIL)</label>
-                    <input type="email" name="email" placeholder="NAME@EXAMPLE.COM" required>
+                <div class="toggle-row">
+                    <label class="toggle"><input type="checkbox" name="whatsapp_avail" {% if form_data.whatsapp_avail %}checked{% endif %}><span class="track"></span>AVAILABLE_ON_WHATSAPP</label>
+                    <label class="toggle"><input type="checkbox" name="telegram_avail" {% if form_data.telegram_avail %}checked{% endif %}><span class="track"></span>AVAILABLE_ON_TELEGRAM</label>
                 </div>
-                <div class="input-group">
-                    <label>SECURE_COMMS_ID (PHONE)</label>
-                    <input type="text" name="phone" placeholder="+27..." required>
+
+                <div class="field"><label for="message">TRANSMISSION_DATA</label>
+                    <textarea id="message" name="message" rows="6" placeholder="Type your message..." maxlength="3000" required>{{ form_data.message }}</textarea></div>
+
+                <div class="field hp" aria-hidden="true"><label for="website">Leave this empty</label>
+                    <input id="website" type="text" name="website" tabindex="-1" autocomplete="off"></div>
+
+                <div class="form-foot">
+                    <button type="submit" class="btn btn-primary" data-magnetic>Send transmission <i class="fas fa-paper-plane"></i></button>
+                    <small>Delivered to my Telegram. <a href="{% url 'privacy_policy' %}" class="accent">Privacy</a></small>
                 </div>
-            </div>
-
-            <div class="checkbox-row">
-                <label class="cyber-checkbox">
-                    <input type="checkbox" name="whatsapp_avail">
-                    <span class="checkmark"></span>
-                    <span class="label-text">AVAILABLE_ON_WHATSAPP</span>
-                </label>
-                
-                <label class="cyber-checkbox">
-                    <input type="checkbox" name="telegram_avail">
-                    <span class="checkmark"></span>
-                    <span class="label-text">AVAILABLE_ON_TELEGRAM</span>
-                </label>
-            </div>
-            
-            <div class="input-group">
-                <label>TRANSMISSION_DATA</label>
-                <textarea name="message" rows="5" placeholder="TYPE MESSAGE HERE..." required></textarea>
-            </div>
-
-            <button type="submit" class="cyber-btn-submit">
-                SEND TRANSMISSION <i class="fas fa-paper-plane"></i>
-            </button>
-        </form>
-
+            </form>
+        </div>
     </div>
-</div>
+</section>
 {% endblock %}

@@ -1,68 +1,37 @@
 {% extends 'core/base.html' %}
 {% load static %}
+{% block title %}Credentials | JAY'S NETWORK{% endblock %}
+{% block description %}Verified certifications and personnel records.{% endblock %}
 
 {% block content %}
-<div class="projects-container">
-    
-    <div class="terminal-header-large">
-        <div class="glitch-text">CREDENTIALS_DB</div>
-        <div class="sub-text">>> PERSONNEL_RECORDS // VERIFIED_SKILLS</div>
+<header class="page-head">
+    <div class="wrap">
+        <span class="eyebrow">// PERSONNEL_RECORDS</span>
+        <h1 class="page-title" data-split>Credentials <span class="outline">DB</span></h1>
+        <p class="page-sub" data-reveal>Verified skills and certifications. Move your pointer over a card.</p>
     </div>
+</header>
 
-    <div class="schematics-grid">
-        
-        <div class="cert-card">
-            <div class="cert-icon">
-                <i class="fas fa-certificate"></i>
+<section class="section" style="padding-top: 1rem;">
+    <div class="wrap cert-grid">
+        {% for c in certifications %}
+        <article class="panel spot cert-card" data-tilt data-reveal>
+            <div class="cert-top">
+                <div class="cert-icon"><i class="{{ c.icon }}"></i></div>
+                {% if c.is_verified %}<span class="badge verified"><i class="fas fa-check"></i> VERIFIED</span>{% else %}<span class="badge pending">IN PROGRESS</span>{% endif %}
             </div>
-            <div class="cert-body">
-                <div class="cert-issuer">PROGRAMMING HUB / GOOGLE</div>
-                <h3>C# (C Sharp) Certification</h3>
-                <div class="cert-date">ISSUED: JAN 2026</div>
-                <div class="cert-badge verified"><i class="fas fa-check"></i> VERIFIED</div>
-                <div style="margin-top: 10px; font-size: 0.7rem; color: #555;">ID: b7270d431c7f5f5</div>
+            <div>
+                <div class="cert-issuer">{{ c.issuer }}</div>
+                <h3>{{ c.title }}</h3>
             </div>
-        </div>
-
-        <div class="cert-card">
-            <div class="cert-icon">
-                <i class="fab fa-python"></i>
+            <div class="cert-meta">
+                <span>{% if c.issued_on %}ISSUED: {{ c.issued_on|date:"M Y"|upper }}{% endif %}{% if c.credential_id %}<br>ID: {{ c.credential_id }}{% endif %}</span>
+                {% if c.verify_url %}<a href="{{ c.verify_url }}" target="_blank" rel="noopener">&gt;&gt; VIEW_DOCUMENT</a>{% endif %}
             </div>
-            <div class="cert-body">
-                <div class="cert-issuer">INSTITUTE OF CODE</div>
-                <h3>Python Automation Specialist</h3>
-                <div class="cert-date">ISSUED: DEC 2025</div>
-                <div class="cert-badge verified"><i class="fas fa-check"></i> VERIFIED</div>
-                <a href="#" class="cert-link">>> VIEW_DOCUMENT</a>
-            </div>
-        </div>
-
-        <div class="cert-card">
-            <div class="cert-icon">
-                <i class="fas fa-shield-alt"></i>
-            </div>
-            <div class="cert-body">
-                <div class="cert-issuer">CYBER DEFENSE ALLIANCE</div>
-                <h3>Network Security Associate</h3>
-                <div class="cert-date">ISSUED: NOV 2025</div>
-                <div class="cert-badge verified"><i class="fas fa-check"></i> VERIFIED</div>
-                <a href="#" class="cert-link">>> VIEW_DOCUMENT</a>
-            </div>
-        </div>
-
-        <div class="cert-card">
-            <div class="cert-icon">
-                <i class="fab fa-linux"></i>
-            </div>
-            <div class="cert-body">
-                <div class="cert-issuer">LINUX FOUNDATION</div>
-                <h3>System Administration (L1)</h3>
-                <div class="cert-date">ISSUED: OCT 2025</div>
-                <div class="cert-badge verified"><i class="fas fa-check"></i> VERIFIED</div>
-                <a href="#" class="cert-link">>> VIEW_DOCUMENT</a>
-            </div>
-        </div>
-
+        </article>
+        {% empty %}
+        <p class="mono">&gt;&gt; NO RECORDS FOUND.</p>
+        {% endfor %}
     </div>
-</div>
+</section>
 {% endblock %}

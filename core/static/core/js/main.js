@@ -1,142 +1,184 @@
-document.addEventListener('DOMContentLoaded', () => {
-    
-    /* --- 1. BOOT SEQUENCE --- */
-    const bootScreen = document.getElementById('boot-screen');
-    const progressBar = document.getElementById('progress-fill');
-    const loaderText = document.getElementById('loader-text');
-    const hexStream = document.getElementById('hex-stream');
-    const mainInterface = document.getElementById('main-interface');
-    const header = document.querySelector('.profile-header');
+/* JAY'S NETWORK // global behaviour: smooth scroll, nav, cursor, reveals, split text. */
+(() => {
+  'use strict';
+  const doc = document.documentElement;
+  const reduced = doc.classList.contains('reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const hasGsap = typeof gsap !== 'undefined';
+  if (hasGsap) gsap.registerPlugin(ScrollTrigger, SplitText);
 
-    if (bootScreen) {
-        setInterval(() => { let hex = ''; for(let i=0; i<8; i++) hex += '0x' + Math.floor(Math.random()*255).toString(16).toUpperCase() + ' '; if(hexStream) hexStream.innerText = hex; }, 100);
+  /* ---- Smooth scroll (Lenis) wired into ScrollTrigger ---- */
+  let lenis = null;
+  if (!reduced && typeof Lenis !== 'undefined' && hasGsap) {
+    lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  window.JN = { lenis, reduced, finePointer };
 
-        let progress = 0;
-        const loadInterval = setInterval(() => {
-            progress += Math.floor(Math.random() * 5) + 1; if(progress > 100) progress = 100;
-            if(progressBar) progressBar.style.width = progress + '%';
-            if(loaderText) {
-                if(progress < 30) loaderText.innerText = "INITIALIZING KERNEL...";
-                else if(progress < 60) loaderText.innerText = "LOADING SECURE MODULES...";
-                else if(progress < 90) loaderText.innerText = "ESTABLISHING UPLINK...";
-                else loaderText.innerText = "ACCESS GRANTED.";
-            }
+  /* ---- Local time in the footer ---- */
+  const clock = document.getElementById('local-time');
+  if (clock) {
+    const tick = () => { clock.textContent = new Date().toLocaleTimeString('en-ZA', { timeZone: 'Africa/Johannesburg', hour: '2-digit', minute: '2-digit' }) + ' SAST'; };
+    tick(); setInterval(tick, 30000);
+  }
 
-            if (progress >= 100) {
-                clearInterval(loadInterval);
-                setTimeout(() => {
-                    bootScreen.style.opacity = '0';
-                    setTimeout(() => { 
-                        bootScreen.style.display = 'none';
-                        if(mainInterface) mainInterface.style.opacity = '1';
-                        if(header) header.classList.add('scroll-visible');
-                        initScrollObserver();
-                    }, 500);
-                }, 800);
-            }
-        }, 30);
-    }
+  /* ---- Nav: hide on scroll down, light follows hover, mobile menu ---- */
+  const nav = document.getElementById('nav');
+  let lastY = scrollY;
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    if (nav && !doc.classList.contains('menu-open')) nav.classList.toggle('is-hidden', y > lastY && y > 240);
+    lastY = y;
+  }, { passive: true });
 
-    /* --- 2. LIVE 2-WAY NETWORK MAP --- */
-    const canvas = document.getElementById('network-canvas');
-    if (canvas) {
-        const ctx = canvas.getContext('2d');
-        let width, height;
-        const resizeCanvas = () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; };
-        window.addEventListener('resize', resizeCanvas); resizeCanvas();
-
-        const origin = { x: 0.55, y: 0.65 }; // South Africa
-        const targets = [ { x: 0.25, y: 0.35 }, { x: 0.48, y: 0.25 }, { x: 0.75, y: 0.35 }, { x: 0.85, y: 0.75 }, { x: 0.30, y: 0.70 } ];
-
-        class Packet {
-            constructor() { this.reset(); }
-            reset() {
-                const randomNode = targets[Math.floor(Math.random() * targets.length)];
-                // 50% Inbound / 50% Outbound Logic
-                const isOutbound = Math.random() > 0.5;
-                if (isOutbound) { this.start = origin; this.end = randomNode; } else { this.start = randomNode; this.end = origin; }
-                this.progress = 0; this.speed = 0.005 + Math.random() * 0.01; this.color = Math.random() > 0.5 ? '#00f2ff' : '#7000ff';
-            }
-            update() { this.progress += this.speed; if (this.progress >= 1) this.reset(); }
-            draw() {
-                const startX = width * this.start.x; const startY = height * this.start.y;
-                const endX = width * this.end.x; const endY = height * this.end.y;
-                const cpX = (startX + endX) / 2; const cpY = startY - 100; const t = this.progress;
-                const currentX = (1-t)*(1-t)*startX + 2*(1-t)*t*cpX + t*t*endX; const currentY = (1-t)*(1-t)*startY + 2*(1-t)*t*cpY + t*t*endY;
-                ctx.beginPath(); ctx.arc(currentX, currentY, 2, 0, Math.PI * 2); ctx.fillStyle = this.color; ctx.fill();
-                const tailT = Math.max(0, t - 0.1); const tailX = (1-tailT)*(1-tailT)*startX + 2*(1-tailT)*tailT*cpX + tailT*tailT*endX; const tailY = (1-tailT)*(1-tailT)*startY + 2*(1-tailT)*tailT*cpY + tailT*tailT*endY;
-                ctx.beginPath(); ctx.moveTo(currentX, currentY); ctx.lineTo(tailX, tailY); ctx.strokeStyle = this.color; ctx.lineWidth = 1; ctx.stroke();
-                if (this.progress > 0.95) { ctx.beginPath(); ctx.arc(endX, endY, (this.progress - 0.95) * 100, 0, Math.PI * 2); ctx.strokeStyle = `rgba(0, 242, 255, ${1 - (this.progress - 0.95) * 20})`; ctx.stroke(); }
-            }
-        }
-        const packets = Array.from({ length: 20 }, () => new Packet());
-        function animateNetwork() {
-            ctx.clearRect(0, 0, width, height);
-            const oX = width * origin.x; const oY = height * origin.y;
-            // Draw SA Pulse
-            ctx.beginPath(); ctx.arc(oX, oY, 5, 0, Math.PI * 2); ctx.fillStyle = '#00f2ff'; ctx.fill();
-            packets.forEach(p => { p.update(); p.draw(); }); requestAnimationFrame(animateNetwork);
-        }
-        animateNetwork();
-    }
-
-    /* --- 3. SCROLL OBSERVER --- */
-    const initScrollObserver = () => {
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('scroll-visible');
-                    // Browser
-                    if(entry.target.id === 'browser-window' && !entry.target.dataset.triggered) {
-                        entry.target.dataset.triggered = "true";
-                        setTimeout(() => { 
-                            const l = document.getElementById('browser-loader'); if(l) l.style.display = 'none';
-                            const c = document.getElementById('browser-content-container'); if(c) c.classList.add('fade-in-content');
-                        }, 2500);
-                    }
-                    // Terminal
-                    if(entry.target.id === 'terminal-window' && !entry.target.dataset.triggered) {
-                        entry.target.dataset.triggered = "true";
-                        if(typeof initTerminal === 'function') initTerminal();
-                    }
-                }
-            });
-        }, { threshold: 0.2 });
-        
-        const ids = ['browser-window', 'terminal-window', 'projects-grid'];
-        ids.forEach(id => {
-            const el = document.getElementById(id);
-            if(el) observer.observe(el);
-        });
+  const links = document.getElementById('nav-links');
+  const light = links && links.querySelector('.nav-light');
+  if (links && light) {
+    const move = (el) => {
+      light.style.opacity = '1';
+      light.style.width = el.offsetWidth + 'px';
+      light.style.transform = `translateX(${el.offsetLeft - 0}px)`;
     };
+    links.querySelectorAll('.nav-link').forEach((a) => {
+      a.addEventListener('mouseenter', () => move(a));
+      a.addEventListener('focus', () => move(a));
+    });
+    links.addEventListener('mouseleave', () => {
+      const active = links.querySelector('.nav-link.active');
+      if (active) move(active); else light.style.opacity = '0';
+    });
+    const active = links.querySelector('.nav-link.active');
+    if (active) requestAnimationFrame(() => move(active));
+  }
 
-    /* --- 4. TERMINAL LOGIC --- */
-    const terminalBox = document.getElementById('terminal-content');
-    if (terminalBox) {
-        const username = 'Jays-Network'; const delay = ms => new Promise(res => setTimeout(res, ms));
-        function addLine(text, type = 'cmd') {
-            const existingCursor = document.querySelector('.cursor'); if(existingCursor) existingCursor.remove();
-            const div = document.createElement('div'); div.className = type === 'cmd' ? 'cmd-line' : 'output-line'; div.innerHTML = text; terminalBox.appendChild(div);
-            const newCursor = document.createElement('span'); newCursor.className = 'cursor'; terminalBox.appendChild(newCursor); terminalBox.scrollTop = terminalBox.scrollHeight;
-        }
+  const toggle = document.getElementById('nav-toggle');
+  const menu = document.getElementById('mobile-menu');
+  const setMenu = (open) => {
+    doc.classList.toggle('menu-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    menu.setAttribute('aria-hidden', String(!open));
+    if (lenis) open ? lenis.stop() : lenis.start();
+    nav.classList.remove('is-hidden');
+  };
+  if (toggle && menu) {
+    toggle.addEventListener('click', () => setMenu(!doc.classList.contains('menu-open')));
+    menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+  }
 
-        window.initTerminal = async function() {
-            await delay(500); 
-            addLine(`Jullian@Status-Terminal:~$ ./fetch_metrics.sh --target ${username}`, 'cmd');
-            await delay(800); addLine(`> Initializing API handshake...`, 'output');
-            try {
-                const userRes = await fetch(`https://api.github.com/users/${username}`); const userData = await userRes.json();
-                const reposRes = await fetch(`https://api.github.com/users/${username}/repos?per_page=100`); const reposData = await reposRes.json();
-                const totalStars = reposData.reduce((acc, repo) => acc + repo.stargazers_count, 0);
-                await delay(600); addLine(`> <span class="success">Connection Established [200 OK]</span>`, 'output');
-                await delay(1000); addLine(`> <strong>GITHUB_METRICS_V1.0</strong>`, 'output');
-                addLine(`> USERNAME   : <span class="highlight-stat">${userData.login}</span>`, 'output'); await delay(200);
-                addLine(`> REPOS (PUB): <span class="highlight-stat">${userData.public_repos}</span>`, 'output'); await delay(200);
-                addLine(`> STARS      : <span class="highlight-stat">${totalStars}</span>`, 'output'); await delay(200);
-                addLine(`> FOLLOWERS  : <span class="highlight-stat">${userData.followers}</span>`, 'output'); await delay(200);
-                addLine(`> STATUS     : <span class="success">ONLINE</span>`, 'output'); await delay(500);
-                addLine(`Jullian@Status-Terminal:~$ <span class="success">Done.</span>`, 'cmd');
-            } catch (error) { addLine(`> <span class="warning">Error: Could not reach GitHub.</span>`, 'output'); }
-        }
+  /* ---- Pointer light, cursor, magnetic buttons, panel spotlight ---- */
+  if (finePointer) {
+    doc.classList.add('has-cursor');
+    const dot = document.querySelector('.cursor-dot');
+    const ring = document.querySelector('.cursor-ring');
+    let tx = innerWidth / 2, ty = innerHeight / 2, rx = tx, ry = ty;
+    addEventListener('pointermove', (e) => {
+      tx = e.clientX; ty = e.clientY;
+      doc.style.setProperty('--mx', tx + 'px'); doc.style.setProperty('--my', ty + 'px');
+      dot.style.transform = `translate3d(${tx}px, ${ty}px, 0) translate(-50%, -50%)`;
+    }, { passive: true });
+    const loop = () => {
+      rx += (tx - rx) * 0.18; ry += (ty - ry) * 0.18;
+      ring.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -50%)`;
+      requestAnimationFrame(loop);
+    };
+    loop();
+    document.addEventListener('pointerover', (e) => {
+      ring.classList.toggle('is-hover', !!e.target.closest('a, button, [data-magnetic], .work-row, .cert-card, input, textarea, label'));
+    });
+
+    if (hasGsap && !reduced) {
+      document.querySelectorAll('[data-magnetic]').forEach((el) => {
+        const qx = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3.out' });
+        const qy = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3.out' });
+        el.addEventListener('pointermove', (e) => {
+          const r = el.getBoundingClientRect();
+          qx((e.clientX - (r.left + r.width / 2)) * 0.25);
+          qy((e.clientY - (r.top + r.height / 2)) * 0.35);
+        });
+        el.addEventListener('pointerleave', () => { qx(0); qy(0); });
+      });
     }
-});
+
+    document.querySelectorAll('.panel.spot').forEach((p) => {
+      p.addEventListener('pointermove', (e) => {
+        const r = p.getBoundingClientRect();
+        p.style.setProperty('--px', e.clientX - r.left + 'px');
+        p.style.setProperty('--py', e.clientY - r.top + 'px');
+      });
+    });
+
+    /* 3D tilt for credential cards */
+    if (hasGsap && !reduced) {
+      document.querySelectorAll('[data-tilt]').forEach((c) => {
+        c.addEventListener('pointermove', (e) => {
+          const r = c.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+          gsap.to(c, { rotationY: (px - 0.5) * 14, rotationX: (0.5 - py) * 14, transformPerspective: 900, duration: 0.5, ease: 'power3.out' });
+          c.style.setProperty('--sheen', (px * 100) + '%');
+        });
+        c.addEventListener('pointerleave', () => gsap.to(c, { rotationX: 0, rotationY: 0, duration: 0.8, ease: 'elastic.out(1, 0.6)' }));
+      });
+    }
+  }
+
+  /* ---- Scroll reveals ---- */
+  const revealEls = document.querySelectorAll('[data-reveal]');
+  if (hasGsap && !reduced) {
+    ScrollTrigger.batch(revealEls, {
+      start: 'top 88%', once: true,
+      onEnter: (batch) => batch.forEach((el, i) => setTimeout(() => el.classList.add('is-in'), i * 90)),
+    });
+  } else {
+    revealEls.forEach((el) => el.classList.add('is-in'));
+  }
+
+  /* ---- Split-text headings ---- */
+  window.JN.splitReveal = (el, opts = {}) => {
+    if (!hasGsap || reduced) return null;
+    const split = SplitText.create(el, { type: 'chars,lines', mask: 'lines', charsClass: 'char' });
+    gsap.from(split.chars, {
+      yPercent: 110, rotate: 6, duration: 1.1, ease: 'expo.out', stagger: 0.025, ...opts,
+    });
+    return split;
+  };
+  const startSplits = () => document.querySelectorAll('[data-split]').forEach((el) => window.JN.splitReveal(el, { delay: 0.15 }));
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(startSplits);
+
+  /* ---- Scroll-lit words ---- */
+  document.querySelectorAll('[data-words]').forEach((p) => {
+    const frag = document.createDocumentFragment();
+    p.childNodes.forEach((node) => {
+      const hl = node.nodeType === 1 && node.classList.contains('hl');
+      const text = node.textContent;
+      text.split(/(\s+)/).forEach((w) => {
+        if (!w.trim()) { frag.appendChild(document.createTextNode(w)); return; }
+        const s = document.createElement('span');
+        s.className = 'word' + (hl ? ' hl' : '');
+        s.textContent = w;
+        frag.appendChild(s);
+      });
+    });
+    p.textContent = '';
+    p.appendChild(frag);
+    if (hasGsap && !reduced) {
+      gsap.to(p.querySelectorAll('.word'), {
+        opacity: 1, stagger: 0.1, ease: 'none',
+        scrollTrigger: { trigger: p, start: 'top 80%', end: 'bottom 45%', scrub: 0.6 },
+      });
+    } else {
+      p.querySelectorAll('.word').forEach((w) => { w.style.opacity = 1; });
+    }
+  });
+
+  /* ---- Parallax on the marquee and page transitions hint ---- */
+  const marquee = document.querySelector('.marquee');
+  if (marquee && hasGsap && !reduced) {
+    gsap.to('.marquee-track', {
+      x: () => -innerWidth * 0.25, ease: 'none',
+      scrollTrigger: { trigger: marquee, scrub: 0.5, start: 'top bottom', end: 'bottom top' },
+    });
+  }
+})();

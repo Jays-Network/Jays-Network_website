@@ -8,4 +8,5 @@ db.sqlite3
 actions-runner/
 *.tar.gz
 backup_code/
-staticfiles/
+staticfiles/node_modules/
+frontend/node_modules/

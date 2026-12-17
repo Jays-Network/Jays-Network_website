@@ -1,3 +1,71 @@
-from django.test import TestCase
+from unittest import mock
 
-# Create your tests here.
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from .models import Certification, Project
+from .views import build_transmission
+
+
+PLAIN_STATIC = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
+
+@override_settings(STORAGES=PLAIN_STATIC)
+class PageTests(TestCase):
+    def test_pages_render(self):
+        for name in ("index", "projects", "certifications", "contact", "privacy_policy"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
+
+    def test_seeded_content_comes_from_the_database(self):
+        self.assertGreaterEqual(Project.objects.count(), 4)
+        self.assertGreaterEqual(Certification.objects.count(), 4)
+        self.assertContains(self.client.get(reverse("projects")), "SENTINEL_EDGE")
+
+    def test_unpublished_items_are_hidden(self):
+        Project.objects.filter(title="SENTINEL_EDGE").update(is_published=False)
+        self.assertNotContains(self.client.get(reverse("projects")), "SENTINEL_EDGE")
+
+    def test_supabase_config_is_json_not_inline_js(self):
+        with mock.patch.dict("os.environ", {"SUPABASE_URL": "https://x.supabase.co", "SUPABASE_KEY": 'k"</script>'}):
+            body = self.client.get(reverse("index")).content.decode()
+        self.assertIn('id="supabase-config"', body)
+        self.assertNotIn('k"</script>', body)
+
+
+@override_settings(TELEGRAM_BOT_TOKEN="t", TELEGRAM_CHAT_ID="c", STORAGES=PLAIN_STATIC)
+class ContactTests(TestCase):
+    payload = {"operator_id": "A*_[b]", "subject": "<b>hi</b>", "email": "a@b.co",
+               "phone": "+27 1", "message": "x < y & `z` *bold* _it_"}
+
+    def test_user_text_is_html_escaped(self):
+        text = build_transmission({**self.payload, "whatsapp_avail": True, "telegram_avail": False})
+        self.assertIn("&lt;b&gt;hi&lt;/b&gt;", text)
+        self.assertIn("x &lt; y &amp; `z` *bold* _it_", text)
+        self.assertNotIn("<b>hi</b>", text)
+
+    @mock.patch("core.views.requests.post")
+    def test_post_sends_html_parse_mode(self, post):
+        r = self.client.post(reverse("contact"), self.payload)
+        self.assertRedirects(r, reverse("contact"))
+        self.assertEqual(post.call_args.kwargs["json"]["parse_mode"], "HTML")
+
+    @mock.patch("core.views.requests.post", side_effect=__import__("requests").Timeout())
+    def test_failure_is_reported_not_faked(self, post):
+        r = self.client.post(reverse("contact"), self.payload)
+        self.assertEqual(r.status_code, 502)
+        self.assertContains(r, "UPLINK INTERRUPTED", status_code=502)
+        self.assertContains(r, "A*_[b]", status_code=502)  # form keeps what was typed
+
+    @mock.patch("core.views.requests.post")
+    def test_honeypot_sends_nothing(self, post):
+        self.client.post(reverse("contact"), {**self.payload, "website": "spam"})
+        post.assert_not_called()
+
+    @mock.patch("core.views.requests.post")
+    def test_missing_required_field_rejected(self, post):
+        r = self.client.post(reverse("contact"), {**self.payload, "message": ""})
+        self.assertEqual(r.status_code, 400)
+        post.assert_not_called()
