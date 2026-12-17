@@ -515,6 +515,7 @@ main { position: relative; z-index: 1; }
 
 /* ---------- 11. WORK INDEX + HOVER PREVIEW ---------- */
 .work-list { list-style: none; border-top: 1px solid var(--line); }
+.work-group { padding: 3.5rem 0 1.25rem; border-bottom: 1px solid var(--line); }
 .work-row { position: relative; border-bottom: 1px solid var(--line); }
 .work-row > a, .work-row > .work-link {
     display: grid; grid-template-columns: 4rem 1fr auto auto; align-items: center; gap: 1.5rem;
