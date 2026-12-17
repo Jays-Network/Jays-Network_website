@@ -1,6 +1,6 @@
 """Add the guides and tools Jay approved for the Projects page (2026-12-17).
 
-Idempotent: matches on title, so re-running or editing in the admin is safe.
+Idempotent: an entry is only created if its title is missing, so admin edits are never overwritten.
 Only public repositories are listed here.
 """
 from django.db import migrations
@@ -31,7 +31,8 @@ PROJECTS = [
 def add(apps, schema_editor):
     Project = apps.get_model("core", "Project")
     for p in PROJECTS:
-        Project.objects.update_or_create(title=p["title"], defaults=dict(p, is_published=True, featured=False))
+        if not Project.objects.filter(title=p["title"]).exists():
+            Project.objects.create(is_published=True, featured=False, **p)
 
 
 class Migration(migrations.Migration):

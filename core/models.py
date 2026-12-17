@@ -21,6 +21,8 @@ class Project(models.Model):
     summary = models.TextField(help_text="One or two sentences")
     tech = models.CharField(max_length=300, blank=True,
                             help_text="Comma separated, e.g. 'Python, Supabase, Ubuntu'")
+    group = models.CharField(max_length=60, blank=True,
+                             help_text="Optional section heading, e.g. 'Home lab deployments'. Leave empty for the main list")
     repo_url = models.URLField(blank=True, help_text="Leave empty for private or classified work")
     live_url = models.URLField(blank=True)
     year = models.PositiveSmallIntegerField(null=True, blank=True)
