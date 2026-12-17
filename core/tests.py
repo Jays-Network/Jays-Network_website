@@ -30,6 +30,7 @@ class PageTests(TestCase):
         self.assertEqual(set(Certification.objects.filter(credential_id__in=ids).values_list("credential_id", flat=True)), ids)
         self.assertEqual(Certification.objects.filter(credential_id__in=ids).count(), 8)  # C# updated, not duplicated
         self.assertContains(self.client.get(reverse("certifications")), "core/certs/typescript.jpg")
+        self.assertEqual(Certification.objects.count(), 8)  # placeholders removed
 
     def test_unpublished_items_are_hidden(self):
         Project.objects.filter(title="SENTINEL_EDGE").update(is_published=False)

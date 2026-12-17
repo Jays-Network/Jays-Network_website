@@ -1,8 +1,8 @@
 """Add Jay's 8 Programming Hub certificates (verified against the certificate images).
 
 Idempotent: matches on credential_id, so re-running or editing in the admin is safe.
-The other seeded entries (Python Automation Specialist, Network Security Associate,
-System Administration) are left untouched.
+The three old placeholder entries (no credential ID) are removed at Jay's request.
+System Administration) are removed at Jay's request.
 """
 import datetime
 
@@ -23,6 +23,8 @@ CERTS = [
     (8, "Python Certification", "devicon-python-plain", D(2026, 10, 12), "8d9adfa4135a3e4", "Excellence", "python"),
 ]
 
+PLACEHOLDERS = ["Python Automation Specialist", "Network Security Associate", "System Administration (L1)"]
+
 
 def add(apps, schema_editor):
     Certification = apps.get_model("core", "Certification")
@@ -32,8 +34,9 @@ def add(apps, schema_editor):
             defaults=dict(title=title, issuer=ISSUER, icon=icon, issued_on=date, level=level,
                           image=f"core/certs/{img}.jpg", is_verified=True, is_published=True, order=order),
         )
-    # keep the older, unconfirmed entries after the verified ones
-    Certification.objects.exclude(credential_id__in=[c[4] for c in CERTS]).update(order=100)
+    # Jay asked for the old placeholder entries to be removed (2026-12-17).
+    for title in PLACEHOLDERS:
+        Certification.objects.filter(title=title, credential_id="").delete()
 
 
 class Migration(migrations.Migration):
