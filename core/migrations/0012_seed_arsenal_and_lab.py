@@ -3,25 +3,49 @@ from django.db import migrations
 ARSENAL = [
     ("BACKEND_OPS", [
         ("Python", "devicon-python-plain colored"),
+        ("Django", "devicon-django-plain"),
+        ("FastAPI", "devicon-fastapi-plain colored"),
+        ("Flask", "devicon-flask-original"),
         ("C#", "devicon-csharp-plain colored"),
-        ("Kotlin", "devicon-kotlin-plain colored"),
         ("PostgreSQL", "devicon-postgresql-plain colored"),
+        ("Supabase", "devicon-supabase-plain colored"),
     ]),
     ("FRONTEND_UPLINK", [
         ("TypeScript", "devicon-typescript-plain colored"),
         ("JavaScript", "devicon-javascript-plain colored"),
         ("HTML5", "devicon-html5-plain colored"),
         ("CSS3", "devicon-css3-plain colored"),
+        ("Three.js", "devicon-threejs-original"),
+        ("GSAP", "fas fa-bolt gold"),
     ]),
     ("INFRASTRUCTURE", [
-        ("Debian", "devicon-debian-plain colored"),
-        ("YAML", "devicon-yaml-plain colored"),
-        ("Networking", "fas fa-network-wired accent"),
         ("Proxmox", "fas fa-server gold"),
+        ("Debian", "devicon-debian-plain colored"),
+        ("Ubuntu", "devicon-ubuntu-plain colored"),
+        ("Docker", "devicon-docker-plain colored"),
+        ("Nginx", "devicon-nginx-original colored"),
+        ("Networking", "fas fa-network-wired accent"),
+        ("YAML", "devicon-yaml-plain colored"),
+    ]),
+    ("HOME_LAB", [
+        ("Home Assistant", "fas fa-house-signal accent"),
+        ("Jellyfin", "fas fa-film accent"),
+        ("OpenMediaVault", "fas fa-hdd gold"),
+        ("MediaMTX", "fas fa-video accent"),
+        ("Local LLMs", "fas fa-brain accent"),
+    ]),
+    ("AUTOMATION", [
+        ("Smartsheet API", "fas fa-table accent"),
+        ("Telegram Bot API", "fab fa-telegram accent"),
+        ("FFmpeg", "fas fa-photo-film accent"),
+        ("Git / GitHub", "devicon-github-original"),
     ]),
 ]
 BARS = [("PYTHON / AUTOMATION", 90), ("LINUX / SERVER ADMIN", 85), ("NETWORK SECURITY", 75)]
-NODES = [("PROXMOX_MAC", 7, 73), ("PROXMOX_ACER", 2, 75)]
+NODES = [
+    ("ORION_CORE", 7, 73), ("NYX_GATE", 12, 64), ("AEGIS_PRIME", 3, 75),
+    ("HELIX_VAULT", 18, 81), ("VANTA_EDGE", 5, 58), ("CIPHER_FORGE", 4, 69),
+]
 SERVICES = [("NGINX_PROXY", "ONLINE"), ("HOME_ASSISTANT", "ONLINE"), ("JELLYFIN_MEDIA", "STREAMING"), ("PI_HOLE_DNS", "PROTECTED")]
 
 

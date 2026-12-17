@@ -122,14 +122,14 @@ class CertificateImageTests(TestCase):
 class HomeDataDrivenTests(TestCase):
     def test_home_renders_seeded_arsenal_bars_and_lab(self):
         html = self.client.get("/").content.decode()
-        for text in ("BACKEND_OPS", "Kotlin", "PYTHON / AUTOMATION", "90%", "NODE // PROXMOX_MAC",
+        for text in ("BACKEND_OPS", "Flask", "PYTHON / AUTOMATION", "90%", "NODE // ORION_CORE",
                      "HOME_ASSISTANT", "14.2 TB", "ILLUSTRATIVE FIGURES, NOT LIVE"):
             self.assertIn(text, html)
 
     def test_unpublished_skill_is_hidden_and_new_one_appears(self):
         from core.models import Skill, SkillCategory
-        Skill.objects.filter(name="Kotlin").update(is_published=False)
-        SkillCategory.objects.get(name="BACKEND_OPS").skills.create(name="Django", icon="devicon-django-plain")
+        Skill.objects.filter(name="Flask").update(is_published=False)
+        SkillCategory.objects.get(name="BACKEND_OPS").skills.create(name="Rust", icon="devicon-rust-plain")
         html = self.client.get("/").content.decode()
-        self.assertNotIn("</i>Kotlin</b>", html)
-        self.assertIn("</i>Django</b>", html)
+        self.assertNotIn("</i>Flask</b>", html)
+        self.assertIn("</i>Rust</b>", html)
