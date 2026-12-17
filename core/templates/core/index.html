@@ -2,210 +2,199 @@
 {% load static %}
 
 {% block content %}
-    <div id="boot-screen">
-        <div class="loader-text" id="loader-text">INITIALIZING GLOBAL UPLINK...</div>
-        <div class="progress-bar-container">
-            <div class="progress-bar-fill" id="progress-fill"></div>
+<div id="boot-screen" aria-hidden="true">
+    <div class="boot-pct mono"><span id="boot-pct">0</span>%</div>
+    <div class="boot-bar"><i id="boot-fill"></i></div>
+    <div class="boot-lines" id="boot-line">INITIALIZING GLOBAL UPLINK...</div>
+</div>
+
+<section class="hero" id="top">
+    <div class="hero-globe" id="globe" data-land="{% static 'core/data/land-dots.json' %}" aria-hidden="true"></div>
+
+    <div class="hero-content">
+        <div class="hero-meta">
+            <span class="live">SYSTEMS ONLINE</span>
+            <span>CENTURION, ZA</span>
+            <span id="hero-threat-count" class="mono">THREATS BLOCKED: --</span>
         </div>
-        <div class="hex-stream" id="hex-stream">0x4F 0xA2 ...</div>
-    </div>
 
-    <div id="main-interface">
-        <div class="container">
-            
-            <div class="profile-header">
-                <img src="{% static 'core/img/logo.jpg' %}" alt="Jay's Network" class="main-logo">
-                <h1>Jay's-Networks</h1>
-                <div class="role">FULL STACK PROGRAMMER & SOFTWARE ENGINEER</div>
-                <div style="color: #00ff88; font-size: 0.8rem; font-family: 'Orbitron'; margin-top: 10px;">● SYSTEMS ONLINE</div>
+        <h1 class="hero-title" aria-label="Jay's Network">
+            <span class="line" aria-hidden="true">Jay's</span>
+            <span class="line" aria-hidden="true">Network</span>
+        </h1>
+
+        <div class="hero-foot">
+            <div>
+                <p class="hero-role"><strong>Full Stack Programmer &amp; Software Engineer.</strong> Secure, scalable systems, custom communications and a homelab that never sleeps.</p>
+                <div class="hero-actions">
+                    <a href="{% url 'projects' %}" class="btn btn-primary" data-magnetic>View projects <i class="fas fa-arrow-right"></i></a>
+                    <a href="{% url 'contact' %}" class="btn" data-magnetic>Open uplink <i class="fas fa-arrow-right"></i></a>
+                </div>
             </div>
-
-            <div class="dashboard-grid">
-                
-                <div class="browser-card scroll-hidden" id="browser-window">
-                    <div class="browser-header">
-                        <div class="window-controls"><div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div></div>
-                        <div class="url-bar"><i class="fas fa-lock" style="font-size: 0.7rem; margin-right:5px; color:#27c93f;"></i> secure://jays-network/profile</div>
-                    </div>
-                    
-                    <div class="browser-body">
-                        <div id="browser-loader">
-                            <i class="fas fa-database fa-spin fa-3x"></i>
-                            <div class="scanning-text">ACCESSING ENCRYPTED PROFILE DATA...</div>
-                        </div>
-                        
-                        <div id="browser-content-container" style="display: none; opacity: 0;">
-                            
-                            <h3 class="stack-title">IDENTITY RECORD</h3>
-                            <p class="bio-text">
-                                I am an up-and-coming <span class="highlight">Full Stack Engineer</span> focused on secure, scalable systems. 
-                                <br><br>
-                                Specializing in <span class="highlight">Custom Communications</span> architecture and advanced <span class="highlight">Homelab Infrastructure</span>. Self-taught, disciplined, and I am in the process of completing my certification.
-                            </p>
-                            
-                            <h3 class="stack-title">SYSTEM ARSENAL</h3>
-                            
-                            <div class="tech-category-group">
-                                <div class="tech-category">
-                                    <span class="category-label">>> BACKEND_OPS</span>
-                                    <div class="category-icons">
-                                        <i class="devicon-python-plain colored" title="Python"></i>
-                                        <i class="devicon-csharp-plain colored" title="C#"></i>
-                                        <i class="devicon-kotlin-plain colored" title="Kotlin"></i>
-                                        <i class="devicon-postgresql-plain colored" title="PostgreSQL"></i>
-                                    </div>
-                                </div>
-
-                                <div class="tech-category">
-                                    <span class="category-label">>> FRONTEND_UPLINK</span>
-                                    <div class="category-icons">
-                                        <i class="devicon-typescript-plain colored" title="TypeScript"></i>
-                                        <i class="devicon-javascript-plain colored" title="JavaScript"></i>
-                                        <i class="fab fa-html5" style="color: #e34f26;" title="HTML5"></i>
-                                        <i class="fab fa-css3-alt" style="color: #1572b6;" title="CSS3"></i>
-                                    </div>
-                                </div>
-
-                                <div class="tech-category">
-                                    <span class="category-label">>> INFRASTRUCTURE</span>
-                                    <div class="category-icons">
-                                        <i class="devicon-debian-plain colored" title="Debian Linux"></i>
-                                        <i class="devicon-yaml-plain colored" title="YAML/Config"></i>
-                                        <i class="fas fa-network-wired" style="color: #00f3ff;" title="Networking"></i>
-                                        <i class="fas fa-server" style="color: #ffbd2e;" title="Proxmox"></i>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <h3 class="stack-title" style="margin-top: 1.5rem;">PROFICIENCY_TELEMETRY</h3>
-                            <div class="skill-bars">
-                                <div class="skill-row">
-                                    <span class="skill-name">PYTHON / AUTOMATION</span>
-                                    <div class="skill-track"><div class="skill-fill" style="width: 90%;"></div></div>
-                                </div>
-                                <div class="skill-row">
-                                    <span class="skill-name">LINUX / SERVER ADMIN</span>
-                                    <div class="skill-track"><div class="skill-fill" style="width: 85%;"></div></div>
-                                </div>
-                                <div class="skill-row">
-                                    <span class="skill-name">NETWORK SECURITY</span>
-                                    <div class="skill-track"><div class="skill-fill" style="width: 75%;"></div></div>
-                                </div>
-                            </div>
-
-                            <div class="connect-section">
-                                <div class="action-area">
-                                    <a href="{% url 'contact' %}" class="uplink-btn" style="width: 100%;">
-                                        <span class="btn-text">INITIALIZE UPLINK</span>
-                                    </a>
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-                </div>
-
-                <div class="dashboard-sidebar">
-                    
-                    <div class="security-monitor">
-                        <div class="security-header">
-                            <span><i class="fas fa-satellite-dish blink"></i> LIVE_THREAT_FEED</span>
-                            <span style="font-size: 0.7rem;">STATUS: <span style="color: #33ff00;">ACTIVE_DEFENSE</span></span>
-                        </div>
-                        
-                        <div id="attack-list">
-                            <p style="color: #555; padding: 10px;">>> ESTABLISHING SECURE UPLINK...</p>
-                        </div>
-                    </div>
-
-                    <div class="scroll-hidden" id="terminal-window">
-                        {% include 'core/includes/status_terminal.html' %}
-                    </div>
-
-                </div>
-
-            </div> </div>
+            <dl class="hero-stats">
+                <div><b data-count="{{ project_count }}">{{ project_count }}</b><span>PROJECTS</span></div>
+                <div><b data-count="{{ cert_count }}">{{ cert_count }}</b><span>CREDENTIALS</span></div>
+                <div><b>24/7</b><span>UPTIME GOAL</span></div>
+            </dl>
+        </div>
     </div>
+    <div class="scroll-cue" aria-hidden="true">SCROLL</div>
+</section>
 
-    <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        function updateDashboard() {
-            const cpuNodes = document.querySelectorAll('.live-cpu');
-            const memNodes = document.querySelectorAll('.live-mem');
-            const bars = document.querySelectorAll('.animate-cpu');
-            const memBars = document.querySelectorAll('.animate-mem');
+<div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+        {% for i in "12" %}
+        <div class="marquee-item">
+            <i class="devicon-python-plain"></i>Python <span class="sep">//</span>
+            <i class="devicon-django-plain"></i>Django <span class="sep">//</span>
+            <i class="devicon-csharp-plain"></i>C# <span class="sep">//</span>
+            <i class="devicon-kotlin-plain"></i>Kotlin <span class="sep">//</span>
+            <i class="devicon-typescript-plain"></i>TypeScript <span class="sep">//</span>
+            <i class="devicon-postgresql-plain"></i>PostgreSQL <span class="sep">//</span>
+            <i class="devicon-debian-plain"></i>Linux <span class="sep">//</span>
+            <i class="fas fa-server"></i>Proxmox <span class="sep">//</span>
+            <i class="fas fa-network-wired"></i>Networking <span class="sep">//</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
 
-            // Update CPU (Random between 2% and 15%)
-            cpuNodes.forEach((node, index) => {
-                const usage = Math.floor(Math.random() * (15 - 2 + 1) + 2);
-                node.innerText = usage + "%";
-                if(bars[index]) bars[index].style.width = usage + "%";
-            });
+<section class="section manifesto" id="manifesto">
+    <div class="wrap">
+        <span class="eyebrow">// IDENTITY RECORD</span>
+        <p data-words style="margin-top: 2rem;">
+            I build <span class="hl">secure, scalable systems</span> and <span class="hl">custom communications</span> platforms, then run them on <span class="hl">my own infrastructure</span>. Self-taught, disciplined, and always shipping.
+        </p>
+    </div>
+</section>
 
-            // Update RAM (Base values +/- 2%)
-            memNodes.forEach((node, index) => {
-                const base = index === 0 ? 73 : 75; // Mac vs Acer base load
-                const variance = Math.floor(Math.random() * 5) - 2; 
-                const final = base + variance;
-                
-                node.innerText = final + "%";
-                if(memBars[index]) memBars[index].style.width = final + "%";
-            });
-        }
-        setInterval(updateDashboard, 3000);
-    });
-    </script>
+<section class="section" id="dashboard">
+    <div class="wrap">
+        <span class="eyebrow">// COMMAND CENTER</span>
+        <h2 class="section-title" data-reveal>Live <span class="outline">telemetry</span></h2>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script>
-        // --- CONFIGURATION ---
-        const SUPABASE_URL = "{{ supabase_url }}";
-        const SUPABASE_KEY = "{{ supabase_key }}";
-        
-        // Check if keys are loaded
-        if (!SUPABASE_URL || !SUPABASE_KEY || SUPABASE_URL === "None") {
-            console.warn("Supabase Keys missing. Check .env and views.py");
-            document.getElementById('attack-list').innerHTML = '<p style="color: #555; padding: 10px;">>> UPLINK OFFLINE (MISSING_KEYS)</p>';
-        } else {
-            // Initialize
-            const { createClient } = supabase;
-            const client = createClient(SUPABASE_URL, SUPABASE_KEY);
+        <div class="bento">
+            <article class="panel spot identity" data-reveal>
+                <div class="panel-bar">
+                    <div class="dots"><i></i><i></i><i></i></div>
+                    <span><i class="fas fa-lock green"></i> secure://jays-network/profile</span>
+                </div>
+                <div class="panel-body">
+                    <h3>&gt;&gt; SYSTEM ARSENAL</h3>
+                    <div class="arsenal">
+                        <div class="arsenal-row"><span>BACKEND_OPS</span><div>
+                            <b class="chip"><i class="devicon-python-plain colored"></i>Python</b>
+                            <b class="chip"><i class="devicon-csharp-plain colored"></i>C#</b>
+                            <b class="chip"><i class="devicon-kotlin-plain colored"></i>Kotlin</b>
+                            <b class="chip"><i class="devicon-postgresql-plain colored"></i>PostgreSQL</b>
+                        </div></div>
+                        <div class="arsenal-row"><span>FRONTEND_UPLINK</span><div>
+                            <b class="chip"><i class="devicon-typescript-plain colored"></i>TypeScript</b>
+                            <b class="chip"><i class="devicon-javascript-plain colored"></i>JavaScript</b>
+                            <b class="chip"><i class="devicon-html5-plain colored"></i>HTML5</b>
+                            <b class="chip"><i class="devicon-css3-plain colored"></i>CSS3</b>
+                        </div></div>
+                        <div class="arsenal-row"><span>INFRASTRUCTURE</span><div>
+                            <b class="chip"><i class="devicon-debian-plain colored"></i>Debian</b>
+                            <b class="chip"><i class="devicon-yaml-plain colored"></i>YAML</b>
+                            <b class="chip"><i class="fas fa-network-wired accent"></i>Networking</b>
+                            <b class="chip"><i class="fas fa-server gold"></i>Proxmox</b>
+                        </div></div>
+                    </div>
 
-            async function fetchLatestBlocks() {
-                const { data, error } = await client
-                    .from('security_blocks')
-                    .select('*')
-                    .order('created_at', { ascending: false })
-                    .limit(10);
+                    <h3>&gt;&gt; PROFICIENCY_TELEMETRY</h3>
+                    <div class="skill-row"><header><span>PYTHON / AUTOMATION</span><span>90%</span></header><div class="skill-track"><div class="skill-fill" style="--w: 90%; width: 90%"></div></div></div>
+                    <div class="skill-row"><header><span>LINUX / SERVER ADMIN</span><span>85%</span></header><div class="skill-track"><div class="skill-fill" style="--w: 85%; width: 85%"></div></div></div>
+                    <div class="skill-row"><header><span>NETWORK SECURITY</span><span>75%</span></header><div class="skill-track"><div class="skill-fill" style="--w: 75%; width: 75%"></div></div></div>
+                </div>
+            </article>
 
-                if (data) {
-                    const container = document.getElementById('attack-list');
-                    
-                    if (data.length === 0) {
-                        container.innerHTML = '<p style="color: #555; padding: 10px;">>> SYSTEM SECURE. NO ACTIVE THREATS.</p>';
-                        return;
-                    }
+            <article class="panel spot threats" data-reveal>
+                <div class="panel-bar">
+                    <span><i class="fas fa-satellite-dish blink"></i> LIVE_THREAT_FEED</span>
+                    <span>STATUS: <b class="green">ACTIVE_DEFENSE</b></span>
+                </div>
+                <div id="attack-list" role="log" aria-live="off">
+                    <p class="feed-note">&gt;&gt; ESTABLISHING SECURE UPLINK...</p>
+                </div>
+            </article>
 
-                    container.innerHTML = data.map(block => {
-                        const time = new Date(block.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
-                        return `
-                            <div class="threat-entry">
-                                <span class="log-time">[${time}]</span>
-                                <span class="log-action">BLOCKED</span>
-                                <span class="log-ip">${block.country_code} :: ${block.attacker_ip}</span>
-                                <span class="log-target">TARGET: ${block.target_path}</span>
-                            </div>
-                        `;
-                    }).join('');
-                } else if (error) {
-                    console.error("Supabase Error:", error);
-                }
-            }
+            <article class="panel spot github" data-reveal>
+                <div class="panel-bar">
+                    <div class="dots"><i></i><i></i><i></i></div>
+                    <span>Jullian@status-terminal:~</span>
+                </div>
+                <div class="panel-body">
+                    <div class="term" id="gh-term" data-user="Jays-Network"><span class="cmd">$</span> ./fetch_metrics.sh <span class="cursor"></span></div>
+                </div>
+            </article>
 
-            // Run immediately and then every 5 seconds
-            fetchLatestBlocks();
-            setInterval(fetchLatestBlocks, 5000);
-        }
-    </script>
+            <article class="panel spot infra" data-reveal>
+                <div class="panel-bar">
+                    <span>root@jay-lab:~/dashboard</span>
+                    <span class="green">[CONNECTED]</span>
+                </div>
+                <div class="panel-body">
+                    <div class="infra-grid">
+                        <div class="node-card">
+                            <h4>NODE // PROXMOX_MAC</h4>
+                            <div class="meter"><span>CPU</span><div class="bar"><i data-meter="cpu" style="width: 7%"></i></div><b data-meter-label="cpu">7%</b></div>
+                            <div class="meter"><span>MEM</span><div class="bar"><i data-meter="mem" style="width: 73%"></i></div><b data-meter-label="mem">73%</b></div>
+                        </div>
+                        <div class="node-card">
+                            <h4>NODE // PROXMOX_ACER</h4>
+                            <div class="meter"><span>CPU</span><div class="bar"><i data-meter="cpu" style="width: 2%"></i></div><b data-meter-label="cpu">2%</b></div>
+                            <div class="meter"><span>MEM</span><div class="bar"><i data-meter="mem" style="width: 75%"></i></div><b data-meter-label="mem">75%</b></div>
+                        </div>
+                        <div class="node-card">
+                            <h4>SERVICES</h4>
+                            <div class="svc"><span>NGINX_PROXY</span><b>ONLINE</b></div>
+                            <div class="svc"><span>HOME_ASSISTANT</span><b>ONLINE</b></div>
+                            <div class="svc"><span>JELLYFIN_MEDIA</span><b>STREAMING</b></div>
+                            <div class="svc"><span>PI_HOLE_DNS</span><b>PROTECTED</b></div>
+                        </div>
+                        <div class="node-card">
+                            <h4>STORAGE</h4>
+                            <div class="big">14.2 TB</div>
+                            <div class="svc"><span>NAS_VOL_1</span><b>[ZFS_OK]</b></div>
+                            <div class="sim-note">// ILLUSTRATIVE FIGURES, NOT LIVE</div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
 
+{% if featured_projects %}
+<section class="section" id="work">
+    <div class="wrap">
+        <span class="eyebrow">// SELECTED WORK</span>
+        <h2 class="section-title" data-reveal>Project <span class="outline">database</span></h2>
+
+        <ul class="work-list" data-work>
+            {% for p in featured_projects %}
+            <li class="work-row tone-{{ p.tone }}" data-reveal
+                data-icon="{{ p.icon }}" data-summary="{{ p.summary }}" data-tech="{{ p.tech }}">
+                <a href="{% url 'projects' %}#p{{ p.pk }}" class="work-link">
+                    <span class="idx">0{{ forloop.counter }}</span>
+                    <span class="name">{{ p.title }}</span>
+                    <span class="status">{{ p.status }}</span>
+                    <span class="year">{{ p.year|default_if_none:"" }}</span>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+        <div style="margin-top: 2.5rem;"><a href="{% url 'projects' %}" class="btn" data-magnetic>All projects <i class="fas fa-arrow-right"></i></a></div>
+    </div>
+</section>
+{% include 'core/includes/preview.html' %}
+{% endif %}
+
+{{ supabase_config|json_script:"supabase-config" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'core/js/home.js' %}"></script>
+<script defer src="{% static 'core/js/globe.min.js' %}"></script>
 {% endblock %}
