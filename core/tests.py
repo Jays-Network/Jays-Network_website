@@ -24,6 +24,13 @@ class PageTests(TestCase):
         self.assertGreaterEqual(Certification.objects.count(), 4)
         self.assertContains(self.client.get(reverse("projects")), "SENTINEL_EDGE")
 
+    def test_programming_hub_certificates(self):
+        ids = {"2e1ab77c5700d65", "99d0e22fe681e9e", "25b42086434d103", "b7270d431c7f5f5",
+               "51cbc3aaefcb50e", "ff4e889ad423a1c", "b381da43e1549cf", "8d9adfa4135a3e4"}
+        self.assertEqual(set(Certification.objects.filter(credential_id__in=ids).values_list("credential_id", flat=True)), ids)
+        self.assertEqual(Certification.objects.filter(credential_id__in=ids).count(), 8)  # C# updated, not duplicated
+        self.assertContains(self.client.get(reverse("certifications")), "core/certs/typescript.jpg")
+
     def test_unpublished_items_are_hidden(self):
         Project.objects.filter(title="SENTINEL_EDGE").update(is_published=False)
         self.assertNotContains(self.client.get(reverse("projects")), "SENTINEL_EDGE")
