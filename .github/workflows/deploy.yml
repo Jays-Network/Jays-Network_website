@@ -31,16 +31,25 @@ jobs:
         run: |
           set -e
           mkdir -p "$BACKUP_DIR"
-          STAMP=$(date +%Y%m%d-%H%M%S)
-          tar --exclude=venv --exclude=staticfiles --exclude=actions-runner --exclude=backup_code \
-              -czf "$BACKUP_DIR/live-$STAMP.tar.gz" -C "$(dirname "$LIVE_DIR")" "$(basename "$LIVE_DIR")"
-          echo "$BACKUP_DIR/live-$STAMP.tar.gz" > "$BACKUP_DIR/latest.txt"
+          rm -f "$LIVE_DIR/.deploy-started"
+          F="$BACKUP_DIR/live-$(date +%Y%m%d-%H%M%S).tar.gz"
+          # tar exits 1 for "file changed as we read it" (a live app writes while we copy): that is
+          # still a usable backup. Only exit code 2 or more is a real failure.
+          rc=0
+          tar --exclude=venv --exclude=staticfiles --exclude=actions-runner --exclude=backup_code --exclude=.git \
+              -czf "$F" -C "$(dirname "$LIVE_DIR")" "$(basename "$LIVE_DIR")" || rc=$?
+          [ "$rc" -le 1 ] || { echo "Backup failed (tar exit $rc)"; exit 1; }
+          tar -tzf "$F" > /dev/null   # make sure the archive reads back
+          # Only now is this run's backup recorded. Rollback uses nothing older.
+          echo "RUN_BACKUP=$F" >> "$GITHUB_ENV"
+          echo "$F" > "$BACKUP_DIR/latest.txt"
           ls -1t "$BACKUP_DIR"/live-*.tar.gz | tail -n +11 | xargs -r rm -f   # keep the last 10
 
       - name: Copy code into the live folder
         run: |
+          touch "$LIVE_DIR/.deploy-started"
           rsync -a --delete \
-            --exclude='.git' --exclude='.github' --exclude='.env' --exclude='db.sqlite3' \
+            --exclude='.git' --exclude='.github' --exclude='.deploy-started' --exclude='.env' --exclude='db.sqlite3' \
             --exclude='venv/' --exclude='staticfiles/' --exclude='actions-runner/' \
             --exclude='backup_code/' --exclude='frontend/node_modules/' --exclude='__pycache__/' \
             ./ "$LIVE_DIR/"
@@ -76,9 +85,14 @@ jobs:
         if: failure()
         run: |
           set -e
-          B=$(cat "$BACKUP_DIR/latest.txt" 2>/dev/null || true)
-          [ -n "$B" ] && [ -f "$B" ] || { echo "No backup to restore"; exit 1; }
-          tar -xzf "$B" -C "$(dirname "$LIVE_DIR")"
+          # Only roll back if this run made a backup AND got as far as touching the live folder.
+          if [ -z "$RUN_BACKUP" ] || [ ! -f "$RUN_BACKUP" ]; then
+            echo "No backup from this run, so nothing was changed and nothing is rolled back."; exit 0
+          fi
+          if [ ! -f "$LIVE_DIR/.deploy-started" ]; then
+            echo "Deploy never reached the live folder, so no rollback needed."; exit 0
+          fi
+          tar -xzf "$RUN_BACKUP" -C "$(dirname "$LIVE_DIR")"
           cd "$LIVE_DIR" && ./venv/bin/python manage.py collectstatic --noinput --clear || true
           sudo systemctl restart gunicorn
-          echo "Rolled back code and database from $B"
+          echo "Rolled back code and database from $RUN_BACKUP"
