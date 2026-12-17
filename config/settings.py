@@ -121,3 +121,10 @@ LOGGING = {
 # Certificate images are NOT public static files. Originals and the watermarked web copies live
 # outside the repo and outside STATIC_ROOT; core.views.certificate_image serves the web copies.
 CERT_PRIVATE_DIR = Path(os.getenv('CERT_PRIVATE_DIR', BASE_DIR.parent / 'private_certs'))
+
+# --- Local threat feed (replaces the old Supabase feed) ---
+# Shared secret that SENTINEL_EDGE sends as "Authorization: Bearer <token>". Unset = ingest disabled.
+THREAT_INGEST_TOKEN = os.getenv('THREAT_INGEST_TOKEN', '')
+THREAT_INGEST_RATE_LIMIT = int(os.getenv('THREAT_INGEST_RATE_LIMIT', '120'))  # requests/minute/address
+THREAT_RETENTION_DAYS = int(os.getenv('THREAT_RETENTION_DAYS', '30'))
+THREAT_MAX_ROWS = int(os.getenv('THREAT_MAX_ROWS', '50000'))

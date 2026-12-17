@@ -77,12 +77,8 @@ def build_transmission(data):
 
 # --- VIEWS ---
 def index(request):
-    """Command center. Passes the public Supabase config for the live threat feed."""
+    """Command center. The threat feed reads /api/threats/recent/."""
     context = {
-        "supabase_config": {
-            "url": os.environ.get("SUPABASE_URL", ""),
-            "key": os.environ.get("SUPABASE_KEY", ""),
-        },
         "featured_projects": Project.objects.filter(is_published=True, featured=True)[:4],
         "skill_categories": SkillCategory.objects.filter(is_published=True).prefetch_related(
             Prefetch("skills", queryset=Skill.objects.filter(is_published=True))

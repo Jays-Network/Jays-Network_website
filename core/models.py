@@ -165,3 +165,25 @@ class LabStorage(models.Model):
 
     def __str__(self):
         return f"{self.volume} {self.total}"
+
+
+class ThreatEvent(models.Model):
+    """A blocked request shown in the public LIVE_THREAT_FEED.
+
+    Only a masked address is ever stored: the last IPv4 octet (or the tail of an IPv6 address)
+    is replaced at ingest time, so the raw address never reaches the database or the page.
+    """
+
+    created_at = models.DateTimeField(db_index=True)
+    source = models.CharField(max_length=24, default="sentinel_edge")
+    kind = models.CharField(max_length=24, default="SCAN", help_text="e.g. ENV_SCAN, PHP_PROBE.")
+    action = models.CharField(max_length=16, default="BLOCKED")
+    path = models.CharField(max_length=120, blank=True)
+    ip_masked = models.CharField(max_length=40, default="unknown")
+    country = models.CharField(max_length=2, default="??")
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.created_at:%Y-%m-%d %H:%M:%S} {self.action} {self.ip_masked}"

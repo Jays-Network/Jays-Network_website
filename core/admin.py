@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from .models import (
-    Certification, LabNode, LabService, LabStorage, Project, ProficiencyBar, Skill, SkillCategory,
+    Certification, LabNode, LabService, LabStorage, Project, ThreatEvent, ProficiencyBar, Skill, SkillCategory,
 )
 
 admin.site.site_header = "JAY'S NETWORK // CONTROL"
@@ -58,3 +58,10 @@ class LabServiceAdmin(admin.ModelAdmin):
 @admin.register(LabStorage)
 class LabStorageAdmin(admin.ModelAdmin):
     list_display = ("volume", "total", "status", "is_published")
+
+
+@admin.register(ThreatEvent)
+class ThreatEventAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "action", "kind", "ip_masked", "country", "path", "source")
+    list_filter = ("action", "kind", "source")
+    date_hierarchy = "created_at"

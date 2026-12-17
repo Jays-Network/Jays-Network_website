@@ -137,57 +137,48 @@
     }, 3000);
   }
 
-  /* ---------- Live threat feed (Supabase REST, read-only, escaped) ---------- */
+  /* ---------- Live threat feed (same-origin JSON, masked addresses, escaped) ---------- */
   const list = $('#attack-list');
-  const cfgEl = $('#supabase-config');
   const note = (msg) => { const p = document.createElement('p'); p.className = 'feed-note'; p.textContent = '>> ' + msg; list.replaceChildren(p); };
   const counter = $('#hero-threat-count');
-  let cfg = {};
-  try { cfg = JSON.parse(cfgEl.textContent); } catch (e) {}
+  const seen = new Set();
+  let first = true;
 
-  if (!cfg.url || !cfg.key) {
-    note('UPLINK OFFLINE (MISSING_KEYS)');
-  } else {
-    const seen = new Set();
-    const endpoint = cfg.url.replace(/\/$/, '') + '/rest/v1/security_blocks?select=*&order=created_at.desc&limit=10';
-    let first = true;
+  const render = (rows) => {
+    if (!rows.length) { note('SYSTEM SECURE. NO ACTIVE THREATS.'); return; }
+    const frag = document.createDocumentFragment();
+    rows.slice(0, 10).forEach((r) => {
+      const row = document.createElement('div'); row.className = 'threat-entry';
+      const mk = (cls, txt) => { const s = document.createElement('span'); s.className = cls; s.textContent = txt; return s; };
+      const t = new Date(r.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      row.append(mk('t', `[${t}]`), mk('a', r.action || 'BLOCKED'), mk('ip', `${r.country || '??'} :: ${r.ip || 'unknown'}`),
+        mk('path', `TARGET: ${r.path || '-'}`));
+      frag.appendChild(row);
+    });
+    list.replaceChildren(frag);
+  };
 
-    const render = (rows) => {
-      if (!rows.length) { note('SYSTEM SECURE. NO ACTIVE THREATS.'); return; }
-      const frag = document.createDocumentFragment();
-      rows.forEach((r) => {
-        const row = document.createElement('div'); row.className = 'threat-entry';
-        const mk = (cls, txt) => { const s = document.createElement('span'); s.className = cls; s.textContent = txt; return s; };
-        const t = new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        row.append(mk('t', `[${t}]`), mk('a', 'BLOCKED'), mk('ip', `${r.country_code || '??'} :: ${r.attacker_ip || 'unknown'}`),
-          mk('path', `TARGET: ${r.target_path || '-'}`));
-        frag.appendChild(row);
+  const poll = async () => {
+    try {
+      const res = await fetch('/api/threats/recent/', { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const rows = data.events || [];
+      render(rows);
+      if (counter) counter.textContent = `THREATS BLOCKED (24H): ${Number(data.blocked_24h) || 0}`;
+      // Fire a red arc on the globe for each new block.
+      rows.slice().reverse().forEach((r) => {
+        if (!seen.has(r.id)) { seen.add(r.id); if (!first && globe) globe.threat(r.country); }
       });
-      list.replaceChildren(frag);
-    };
-
-    const poll = async () => {
-      try {
-        const res = await fetch(endpoint, { headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key } });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const rows = await res.json();
-        render(rows);
-        if (counter) counter.textContent = `RECENT THREATS BLOCKED: ${rows.length}`;
-        // Fire a red arc on the globe for each new block.
-        rows.slice().reverse().forEach((r) => {
-          const id = r.id ?? `${r.created_at}|${r.attacker_ip}`;
-          if (!seen.has(id)) { seen.add(id); if (!first && globe) globe.threat(r.country_code); }
-        });
-        if (first && globe) rows.slice(0, 4).forEach((r, i) => setTimeout(() => globe.threat(r.country_code), 800 + i * 600));
-        first = false;
-      } catch (err) {
-        console.warn('Threat feed error:', err.message);
-        if (first) note('UPLINK DEGRADED. RETRYING...');
-      }
-    };
-    poll();
-    setInterval(() => { if (!document.hidden) poll(); }, 8000);
-  }
+      if (first && globe) rows.slice(0, 4).forEach((r, i) => setTimeout(() => globe.threat(r.country), 800 + i * 600));
+      first = false;
+    } catch (err) {
+      console.warn('Threat feed error:', err.message);
+      if (first) note('UPLINK DEGRADED. RETRYING...');
+    }
+  };
+  poll();
+  setInterval(() => { if (!document.hidden) poll(); }, 8000);
 
   /* ---------- GitHub terminal ---------- */
   const term = $('#gh-term');
