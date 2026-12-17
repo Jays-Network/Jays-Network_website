@@ -227,9 +227,10 @@ button, input, textarea { font: inherit; color: inherit; }
     backdrop-filter: blur(16px);
     clip-path: circle(0% at calc(100% - 3rem) 2.5rem);
     transition: clip-path 0.7s var(--ease-out);
-    pointer-events: none;
+    pointer-events: none; visibility: hidden;
+    transition: clip-path 0.7s var(--ease-out), visibility 0s linear 0.7s;
 }
-.menu-open .mobile-menu { clip-path: circle(150% at calc(100% - 3rem) 2.5rem); pointer-events: auto; }
+.menu-open .mobile-menu { clip-path: circle(150% at calc(100% - 3rem) 2.5rem); pointer-events: auto; visibility: visible; transition-delay: 0s; }
 .mobile-menu a {
     font-family: var(--font-display); font-weight: 700; font-size: clamp(2rem, 9vw, 3.5rem);
     line-height: 1.1; text-transform: uppercase; color: var(--text);

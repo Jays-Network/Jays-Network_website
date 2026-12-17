@@ -3,11 +3,13 @@
   'use strict';
   const { reduced, finePointer } = window.JN || { reduced: false, finePointer: false };
   const hasGsap = typeof gsap !== 'undefined';
+  const hasST = hasGsap && typeof ScrollTrigger !== 'undefined';
+  const hasSplit = hasGsap && typeof SplitText !== 'undefined';
   const $ = (s, r = document) => r.querySelector(s);
 
   /* ---------- Project hover preview (cursor-following card) ---------- */
   const preview = $('#preview');
-  if (preview && finePointer) {
+  if (preview && finePointer && !reduced) {
     const icon = $('#preview-icon'), summary = $('#preview-summary'), tech = $('#preview-tech');
     let tx = 0, ty = 0, x = 0, y = 0, on = false;
     const toneOf = (row) => [...row.classList].find((c) => c.startsWith('tone-'));
@@ -44,7 +46,7 @@
   const lines = ['INITIALIZING KERNEL...', 'LOADING SECURE MODULES...', 'ESTABLISHING UPLINK...', 'ACCESS GRANTED.'];
 
   const intro = () => {
-    if (!hasGsap || reduced) return;
+    if (!hasSplit || !hasST || reduced) return;
     const split = SplitText.create('.hero-title .line', { type: 'chars', charsClass: 'char' });
     const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
     tl.from('.hero-meta > *', { y: 20, opacity: 0, stagger: 0.08, duration: 0.8 }, 0)
@@ -109,7 +111,7 @@
     if (globe || !window.JNGlobe || !globeEl) return;
     try {
       globe = window.JNGlobe.createGlobe(globeEl, { landUrl: globeEl.dataset.land, reducedMotion: reduced });
-      ScrollTrigger.create({ trigger: document.body, start: 'top top', end: 'bottom bottom',
+      if (hasST) ScrollTrigger.create({ trigger: document.body, start: 'top top', end: 'bottom bottom',
         onUpdate: (s) => globe.setScroll(s.progress) });
       document.dispatchEvent(new Event('jn:globe'));
     } catch (err) {
