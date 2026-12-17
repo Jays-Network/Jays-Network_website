@@ -1,9 +1,12 @@
+import json
+from datetime import timedelta
 from unittest import mock
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
-from .models import Certification, Project
+from .models import Certification, Project, ThreatEvent
 from .views import build_transmission
 
 
@@ -36,11 +39,11 @@ class PageTests(TestCase):
         Project.objects.filter(title="SENTINEL_EDGE").update(is_published=False)
         self.assertNotContains(self.client.get(reverse("projects")), "SENTINEL_EDGE")
 
-    def test_supabase_config_is_json_not_inline_js(self):
-        with mock.patch.dict("os.environ", {"SUPABASE_URL": "https://x.supabase.co", "SUPABASE_KEY": 'k"</script>'}):
+    def test_home_page_has_no_supabase_key_or_config(self):
+        with mock.patch.dict("os.environ", {"SUPABASE_URL": "https://x.supabase.co", "SUPABASE_KEY": "sekret"}):
             body = self.client.get(reverse("index")).content.decode()
-        self.assertIn('id="supabase-config"', body)
-        self.assertNotIn('k"</script>', body)
+        self.assertNotIn("supabase-config", body)
+        self.assertNotIn("sekret", body)
 
 
 @override_settings(TELEGRAM_BOT_TOKEN="t", TELEGRAM_CHAT_ID="c", STORAGES=PLAIN_STATIC)
@@ -133,3 +136,72 @@ class HomeDataDrivenTests(TestCase):
         html = self.client.get("/").content.decode()
         self.assertNotIn("</i>Flask</b>", html)
         self.assertIn("</i>Rust</b>", html)
+
+
+TOKEN = "t" * 32
+
+
+@override_settings(THREAT_INGEST_TOKEN=TOKEN, THREAT_INGEST_RATE_LIMIT=1000, STORAGES=PLAIN_STATIC)
+class ThreatFeedTests(TestCase):
+    url = "/api/threats/ingest/"
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def post(self, body, token=TOKEN, raw=False):
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {token}"} if token else {}
+        data = body if raw else json.dumps(body)
+        return self.client.post(self.url, data=data, content_type="application/json", **headers)
+
+    def test_mask_ip(self):
+        from core.threats import mask_ip
+        self.assertEqual(mask_ip("203.0.113.77"), "203.0.113.x")
+        self.assertEqual(mask_ip("2001:db8:1:2::5"), "2001:0db8:0001::x")
+        self.assertEqual(mask_ip("not an ip"), "unknown")
+
+    def test_ingest_stores_masked_address_only(self):
+        r = self.post({"ip": "203.0.113.77", "kind": "env_scan", "path": "/.env\n\x00", "country": "us"})
+        self.assertEqual(r.status_code, 201)
+        e = ThreatEvent.objects.get()
+        self.assertEqual((e.ip_masked, e.kind, e.country, e.path), ("203.0.113.x", "ENV_SCAN", "US", "/.env"))
+        public = self.client.get("/api/threats/recent/")
+        self.assertNotIn("203.0.113.77", public.content.decode())
+        self.assertEqual(public.json()["blocked_24h"], 1)
+        self.assertIn("max-age=5", public["Cache-Control"])
+
+    def test_auth_required_and_disabled_without_token(self):
+        self.assertEqual(self.post({"kind": "X1"}, token="wrong").status_code, 401)
+        self.assertEqual(self.post({"kind": "X1"}, token=None).status_code, 401)
+        self.assertEqual(ThreatEvent.objects.count(), 0)
+        with override_settings(THREAT_INGEST_TOKEN=""):
+            self.assertEqual(self.post({"kind": "X1"}).status_code, 503)
+
+    def test_validation_and_limits(self):
+        self.assertEqual(self.post({"kind": "bad kind!"}).status_code, 400)
+        self.assertEqual(self.post({"action": "NUKE"}).status_code, 400)
+        self.assertEqual(self.post("{not json", raw=True).status_code, 400)
+        self.assertEqual(self.post({"events": []}).status_code, 400)
+        self.assertEqual(self.post({"events": [{}] * 51}).status_code, 400)
+        self.assertEqual(self.post({"path": "x" * 40000}).status_code, 413)
+        self.assertEqual(ThreatEvent.objects.count(), 0)
+
+    def test_batch_and_future_time_clamped(self):
+        r = self.post({"events": [{"time": "2999-01-01T00:00:00Z", "kind": "PHP_PROBE"}, {}]})
+        self.assertEqual(r.status_code, 201)
+        self.assertLessEqual(max(ThreatEvent.objects.values_list("created_at", flat=True)), timezone.now())
+
+    @override_settings(THREAT_INGEST_RATE_LIMIT=2)
+    def test_rate_limit(self):
+        codes = [self.post({"kind": "X1"}).status_code for _ in range(4)]
+        self.assertEqual(codes, [201, 201, 429, 429])
+
+    @override_settings(THREAT_RETENTION_DAYS=30, THREAT_MAX_ROWS=3)
+    def test_prune_by_age_and_cap(self):
+        from core.threats import prune
+        now = timezone.now()
+        ThreatEvent.objects.create(created_at=now - timedelta(days=31))
+        for i in range(5):
+            ThreatEvent.objects.create(created_at=now - timedelta(minutes=i))
+        self.assertEqual(prune(now), 3)
+        self.assertEqual(ThreatEvent.objects.count(), 3)

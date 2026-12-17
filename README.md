@@ -17,7 +17,7 @@ DJANGO_DEBUG=1 python manage.py runserver
 | --- | --- |
 | `DJANGO_SECRET_KEY` | Session/CSRF signing. Set a long random value in production. |
 | `DJANGO_DEBUG` | `1` only on a dev machine. Defaults to off. |
-| `SUPABASE_URL`, `SUPABASE_KEY` | Public (publishable/anon) key for the live threat feed. Never the service-role key. |
+| `THREAT_INGEST_TOKEN` | Shared secret for `POST /api/threats/ingest/`. Unset disables ingest. See `docs/threat-feed.md`. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Contact form delivery (sent with `parse_mode=HTML`, user text escaped). |
 
 ## Content
@@ -30,5 +30,5 @@ cd frontend && npm install && npm run build
 ```
 Static files get hashed names via WhiteNoise's manifest storage, so no manual `?v=` cache busting. Run `collectstatic` on deploy.
 
-## Supabase RLS (threat feed)
-The browser reads `security_blocks` with the public key. In Supabase, enable RLS on every table and allow only `SELECT` on `security_blocks` for the `anon` role; no insert/update/delete policies for `anon`.
+## Threat feed
+The live feed is local: events are stored in the site database and served from `/api/threats/recent/`. Setup, ingest format and retention are in `docs/threat-feed.md`.
