@@ -2,7 +2,6 @@
 
 Idempotent: matches on credential_id, so re-running or editing in the admin is safe.
 The three old placeholder entries (no credential ID) are removed at Jay's request.
-System Administration) are removed at Jay's request.
 """
 import datetime
 
