@@ -9,7 +9,11 @@ from django.contrib import messages
 from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import redirect, render
 
-from .models import Certification, Project
+from django.db.models import Prefetch
+
+from .models import (
+    Certification, LabNode, LabService, LabStorage, Project, ProficiencyBar, Skill, SkillCategory,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +84,13 @@ def index(request):
             "key": os.environ.get("SUPABASE_KEY", ""),
         },
         "featured_projects": Project.objects.filter(is_published=True, featured=True)[:4],
+        "skill_categories": SkillCategory.objects.filter(is_published=True).prefetch_related(
+            Prefetch("skills", queryset=Skill.objects.filter(is_published=True))
+        ),
+        "proficiency_bars": ProficiencyBar.objects.filter(is_published=True),
+        "lab_nodes": LabNode.objects.filter(is_published=True),
+        "lab_services": LabService.objects.filter(is_published=True),
+        "lab_storage": LabStorage.objects.filter(is_published=True).first(),
         "project_count": Project.objects.filter(is_published=True).count(),
         "cert_count": Certification.objects.filter(is_published=True).count(),
     }

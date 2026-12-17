@@ -124,13 +124,14 @@
 
   /* ---------- Fake-but-lively infra meters (clearly labelled illustrative) ---------- */
   if (!reduced) {
-    const base = { cpu: [7, 2], mem: [73, 75] };
     setInterval(() => {
       ['cpu', 'mem'].forEach((k) => {
+        const labels = document.querySelectorAll(`[data-meter-label="${k}"]`);
         document.querySelectorAll(`[data-meter="${k}"]`).forEach((bar, i) => {
-          const v = k === 'cpu' ? 2 + Math.floor(Math.random() * 13) : base.mem[i] + Math.floor(Math.random() * 5) - 2;
+          const base = Number(bar.dataset.base) || 0;
+          const v = Math.max(1, Math.min(99, base + Math.floor(Math.random() * 5) - 2));
           bar.style.width = v + '%';
-          document.querySelectorAll(`[data-meter-label="${k}"]`)[i].textContent = v + '%';
+          if (labels[i]) labels[i].textContent = v + '%';
         });
       });
     }, 3000);

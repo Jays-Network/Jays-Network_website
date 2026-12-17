@@ -116,3 +116,20 @@ class CertificateImageTests(TestCase):
     def test_originals_are_not_public_static(self):
         from django.contrib.staticfiles import finders
         self.assertIsNone(finders.find("core/certs/python.jpg"))
+
+
+@override_settings(STORAGES=PLAIN_STATIC)
+class HomeDataDrivenTests(TestCase):
+    def test_home_renders_seeded_arsenal_bars_and_lab(self):
+        html = self.client.get("/").content.decode()
+        for text in ("BACKEND_OPS", "Kotlin", "PYTHON / AUTOMATION", "90%", "NODE // PROXMOX_MAC",
+                     "HOME_ASSISTANT", "14.2 TB", "ILLUSTRATIVE FIGURES, NOT LIVE"):
+            self.assertIn(text, html)
+
+    def test_unpublished_skill_is_hidden_and_new_one_appears(self):
+        from core.models import Skill, SkillCategory
+        Skill.objects.filter(name="Kotlin").update(is_published=False)
+        SkillCategory.objects.get(name="BACKEND_OPS").skills.create(name="Django", icon="devicon-django-plain")
+        html = self.client.get("/").content.decode()
+        self.assertNotIn("</i>Kotlin</b>", html)
+        self.assertIn("</i>Django</b>", html)
