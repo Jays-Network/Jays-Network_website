@@ -107,7 +107,10 @@ def contact(request):
             messages.success(request, "UPLINK SUCCESSFUL. TRANSMISSION SENT.")
             return redirect("contact")
 
-        data = {k: (request.POST.get(k) or "").strip()[:limit] for k, limit in FIELD_LIMITS.items()}
+        data = {
+            k: (request.POST.get(k) or "").replace("\r\n", "\n").strip()[:limit]
+            for k, limit in FIELD_LIMITS.items()
+        }
         data["whatsapp_avail"] = bool(request.POST.get("whatsapp_avail"))
         data["telegram_avail"] = bool(request.POST.get("telegram_avail"))
 

@@ -4,18 +4,22 @@
   const doc = document.documentElement;
   const reduced = doc.classList.contains('reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // Every animation dependency is checked on its own so navigation still works if one fails to load.
   const hasGsap = typeof gsap !== 'undefined';
-  if (hasGsap) gsap.registerPlugin(ScrollTrigger, SplitText);
+  const hasST = hasGsap && typeof ScrollTrigger !== 'undefined';
+  const hasSplit = hasGsap && typeof SplitText !== 'undefined';
+  if (hasST) gsap.registerPlugin(ScrollTrigger);
+  if (hasSplit) gsap.registerPlugin(SplitText);
 
   /* ---- Smooth scroll (Lenis) wired into ScrollTrigger ---- */
   let lenis = null;
-  if (!reduced && typeof Lenis !== 'undefined' && hasGsap) {
+  if (!reduced && typeof Lenis !== 'undefined' && hasST) {
     lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);
   }
-  window.JN = { lenis, reduced, finePointer };
+  window.JN = { lenis, reduced, finePointer, hasGsap, hasST, hasSplit };
 
   /* ---- Local time in the footer ---- */
   const clock = document.getElementById('local-time');
@@ -29,9 +33,11 @@
   let lastY = scrollY;
   addEventListener('scroll', () => {
     const y = scrollY;
-    if (nav && !doc.classList.contains('menu-open')) nav.classList.toggle('is-hidden', y > lastY && y > 240);
+    if (nav && !doc.classList.contains('menu-open') && !nav.contains(document.activeElement)) nav.classList.toggle('is-hidden', y > lastY && y > 240);
     lastY = y;
   }, { passive: true });
+
+  if (nav) nav.addEventListener('focusin', () => nav.classList.remove('is-hidden'));
 
   const links = document.getElementById('nav-links');
   const light = links && links.querySelector('.nav-light');
@@ -126,7 +132,7 @@
 
   /* ---- Scroll reveals ---- */
   const revealEls = document.querySelectorAll('[data-reveal]');
-  if (hasGsap && !reduced) {
+  if (hasST && !reduced) {
     ScrollTrigger.batch(revealEls, {
       start: 'top 88%', once: true,
       onEnter: (batch) => batch.forEach((el, i) => setTimeout(() => el.classList.add('is-in'), i * 90)),
@@ -137,7 +143,7 @@
 
   /* ---- Split-text headings ---- */
   window.JN.splitReveal = (el, opts = {}) => {
-    if (!hasGsap || reduced) return null;
+    if (!hasSplit || reduced) return null;
     const split = SplitText.create(el, { type: 'chars,lines', mask: 'lines', charsClass: 'char' });
     gsap.from(split.chars, {
       yPercent: 110, rotate: 6, duration: 1.1, ease: 'expo.out', stagger: 0.025, ...opts,
@@ -163,7 +169,7 @@
     });
     p.textContent = '';
     p.appendChild(frag);
-    if (hasGsap && !reduced) {
+    if (hasST && !reduced) {
       gsap.to(p.querySelectorAll('.word'), {
         opacity: 1, stagger: 0.1, ease: 'none',
         scrollTrigger: { trigger: p, start: 'top 80%', end: 'bottom 45%', scrub: 0.6 },
@@ -175,7 +181,7 @@
 
   /* ---- Parallax on the marquee and page transitions hint ---- */
   const marquee = document.querySelector('.marquee');
-  if (marquee && hasGsap && !reduced) {
+  if (marquee && hasST && !reduced) {
     gsap.to('.marquee-track', {
       x: () => -innerWidth * 0.25, ease: 'none',
       scrollTrigger: { trigger: marquee, scrub: 0.5, start: 'top bottom', end: 'bottom top' },
